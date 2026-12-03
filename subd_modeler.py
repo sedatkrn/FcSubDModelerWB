@@ -6110,6 +6110,7 @@ class SubDSession:
         lay.addWidget(self._gizmo_group())
         lay.addWidget(self._panel_group())
         lay.addWidget(self._selection_group())
+        lay.addWidget(self._language_group())
         keys = QtWidgets.QLabel(T(HELP))
         keys.setStyleSheet("color:#9a9a9a;")
         lay.addWidget(keys)
@@ -6123,6 +6124,7 @@ class SubDSession:
         sa.setWidget(w)
         self.dock.setWidget(sa)
         Gui.getMainWindow().addDockWidget(QtCore.Qt.RightDockWidgetArea, self.dock)
+        self.dock.setFloating(True)   # sag docke sabitlenmez: ekranin ortasinda yuzen bir panel (toggle_options)
         self.dock.hide()   # gunluk is viewport'taki islem panelinde; buyuk panel Options (N) ile acilir
 
     @staticmethod
@@ -6481,6 +6483,24 @@ class SubDSession:
         self.add_key_box.currentIndexChanged.connect(
             lambda i: _param().SetString("AddKey", self.add_key_box.itemData(i)))
         row.addWidget(self.add_key_box)
+        row.addStretch()
+        return g
+
+    def _language_group(self):
+        """Arayuz dili: Options panelinden secim (secince modelleyici kafesi belgeye yazip ayni nesneyle
+        yeniden acilir, arac cubugundaki EN/TR/... tusuyla ayni switch_language'i kullanir)."""
+        g = QtWidgets.QGroupBox(T("Interface language"))
+        row = QtWidgets.QHBoxLayout(g)
+        self.language_box = QtWidgets.QComboBox()
+        cur = subd_i18n.language()
+        for i, code in enumerate(subd_i18n.LANGUAGES):
+            self.language_box.addItem(subd_i18n.LANGUAGE_NAMES.get(code, code.upper()), code)
+            if code == cur:
+                self.language_box.setCurrentIndex(i)
+        self.language_box.setToolTip(T("Switch the interface language (reopens the modeler)"))
+        self.language_box.currentIndexChanged.connect(
+            lambda i: _later(lambda: self.switch_language(self.language_box.itemData(i))))
+        row.addWidget(self.language_box)
         row.addStretch()
         return g
 
@@ -8433,16 +8453,35 @@ class SubDSession:
             self.set_env(True)
         return True
 
-    def switch_language(self):
-        """EN <-> TR: dili kaydet, modelleyiciyi kapatip (kafes belgeye yazilir) ayni nesneyle yeniden ac."""
-        subd_i18n.set_language("tr" if subd_i18n.language() == "en" else "en")
+    def switch_language(self, lang=None):
+        """Arayuz dilini degistir: dili kaydet, modelleyiciyi kapatip (kafes belgeye yazilir) ayni nesneyle
+        yeniden ac. lang verilmezse (arac cubugu tusu) desteklenen diller arasinda sirayla ilerler."""
+        if lang is None:
+            langs = subd_i18n.LANGUAGES
+            cur = subd_i18n.language()
+            lang = langs[(langs.index(cur) + 1) % len(langs)] if cur in langs else langs[0]
+        subd_i18n.set_language(lang)
         object_mode = self.mode == "object"
         self.close()
         start(self.obj, object_mode=object_mode)
 
     def toggle_options(self):
-        """Options paneli (sagdaki dock: olculer, keskinlik, bevel, kutu, kisayollar) ac-kapa."""
-        self.dock.setVisible(not self.dock.isVisible())
+        """Options paneli (olculer, keskinlik, bevel, kutu, dil, kisayollar) ac-kapa: yuzen bir panel olarak
+        her acilista ekranin ortasina konumlanir (surukleyip tasinabilir, sag docke sabitlenmez)."""
+        show = not self.dock.isVisible()
+        if show:
+            if not self.dock.isFloating():
+                self.dock.setFloating(True)
+            self.dock.show()
+            self.dock.adjustSize()
+            size = self.dock.frameGeometry().size()
+            if not size.isValid() or size.width() <= 0 or size.height() <= 0:
+                size = self.dock.sizeHint()
+            mw = Gui.getMainWindow()
+            center = mw.frameGeometry().center()
+            self.dock.move(center.x() - size.width() // 2, center.y() - size.height() // 2)
+        else:
+            self.dock.hide()
         self.refresh()
 
     def toggle_gizmo(self, mode="rotate"):

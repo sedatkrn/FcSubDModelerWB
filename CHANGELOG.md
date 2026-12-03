@@ -9,6 +9,11 @@
   the cage's own other points and edges — so moving a point never snapped it to another point of the same model.
   It now also catches the cage's own unmoved vertices and edges (the point(s) being dragged, and their mirror
   partners under X symmetry, are excluded so a point can't snap to itself).
+- **New: Japanese, Spanish, Russian and German interface languages**, alongside the existing English and Turkish.
+  Pick one from the new **Interface language** selector in the Options panel, or cycle through them with the
+  language button in the toolbar.
+- **New:** the **Options** panel now opens as a floating window centred on the FreeCAD window, instead of docking
+  to the right edge; it can still be dragged anywhere and stays open between uses of the tool.
 
 ## 0.7.1 (2026-11-21)
 
