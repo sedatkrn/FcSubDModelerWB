@@ -5,6 +5,10 @@
 - Fixed: **Mirror (line)** mirrored the whole model even with polygons selected. With a selection, only the
   selected polygons are now mirrored across the drawn plane and added to the cage (as Mirror X / Y / Z already
   does); with no selection the whole model is still symmetrized across the plane as before.
+- Fixed: **Snap** (Q) during a free move (G, gizmo centre cube) only caught visible Part / PartDesign shapes, never
+  the cage's own other points and edges — so moving a point never snapped it to another point of the same model.
+  It now also catches the cage's own unmoved vertices and edges (the point(s) being dragged, and their mirror
+  partners under X symmetry, are excluded so a point can't snap to itself).
 
 ## 0.7.1 (2026-11-21)
 
