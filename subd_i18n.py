@@ -67,6 +67,8 @@ def T(text):
 
 
 TR = {
+    'tab:Create': 'Oluştur',
+    'tab:Modify': 'Değiştir',
     'Create': 'Oluştur',
     'Box': 'Kutu',
     'Cylinder': 'Silindir',
@@ -706,6 +708,8 @@ TR = {
 }
 
 JA = {
+    'tab:Create': '作成',
+    'tab:Modify': '変更',
     'Create': '作成',
     'Box': 'ボックス',
     'Cylinder': '円柱',
@@ -1345,6 +1349,8 @@ JA = {
 }
 
 ES = {
+    'tab:Create': 'Crear',
+    'tab:Modify': 'Modificar',
     'Create': 'Crear',
     'Box': 'Caja',
     'Cylinder': 'Cilindro',
@@ -1984,6 +1990,8 @@ ES = {
 }
 
 RU = {
+    'tab:Create': 'Создать',
+    'tab:Modify': 'Изменить',
     'Create': 'Создать',
     'Box': 'Коробка',
     'Cylinder': 'Цилиндр',
@@ -2623,6 +2631,8 @@ RU = {
 }
 
 DE = {
+    'tab:Create': 'Erstellen',
+    'tab:Modify': 'Ändern',
     'Create': 'Erstellen',
     'Box': 'Box',
     'Cylinder': 'Zylinder',
@@ -3262,6 +3272,8 @@ DE = {
 }
 
 SR = {
+    'tab:Create': 'Napravi',
+    'tab:Modify': 'Izmeni',
     'Create': 'Napravi',
     'Box': 'Kutija',
     'Cylinder': 'Cilindar',
@@ -3290,8 +3302,8 @@ SR = {
     'Subdivide: %d polygons -> %d': 'Podeli: %d poligona -> %d',
     'Delete': 'Obriši',
     'Modify': 'Izmeni',
-    'tab:Multiply': 'kartica:Umnoži',
-    'tab:Construct': 'kartica:Konstruiši',
+    'tab:Multiply': 'Umnoži',
+    'tab:Construct': 'Konstruiši',
     'Primitives': 'Primitivi',
     'From geometry': 'Iz geometrije',
     'Transform': 'Transformiši',
