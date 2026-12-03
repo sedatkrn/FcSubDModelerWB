@@ -14,6 +14,9 @@
   cycle through them with the language button in the toolbar.
 - **New:** the **Options** panel now opens as a floating window centred on the FreeCAD window, instead of docking
   to the right edge; it can still be dragged anywhere and stays open between uses of the tool.
+- Fixed: the **Create / Modify** tab labels at the top of the tool panel stayed in English in every non-English
+  language (Multiply / Construct were already translated). Also fixed a Serbian-only glitch where the Multiply /
+  Construct tab labels showed a stray "kartica:" prefix.
 
 ## 0.7.1 (2026-11-21)
 
