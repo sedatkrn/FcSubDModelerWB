@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-03)
 
 - Fixed: **Mirror (line)** mirrored the whole model even with polygons selected. With a selection, only the
   selected polygons are now mirrored across the drawn plane and added to the cage (as Mirror X / Y / Z already
