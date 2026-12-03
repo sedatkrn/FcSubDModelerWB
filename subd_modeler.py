@@ -6992,7 +6992,7 @@ class SubDSession:
             n = np.array([v["Nx"], v["Ny"], v["Nz"]], float)
             if np.linalg.norm(n) > 1e-9:
                 ln = np.linalg.norm(n)
-                if not self._mirror_line(n / ln, v["Offset"] / ln, a["src"]):
+                if not self._mirror_line(n / ln, v["Offset"] / ln, a["src"], a.get("faces")):
                     self.info = T("Mirror: no polygons on the source side (Flip side)")
             self.sel, self.sel_v, self.sel_e = set(), set(), set()
         elif k == "array":
@@ -8989,9 +8989,13 @@ class SubDSession:
                 verts |= set(new)
         return self.cage.split_plane(n, d, verts) if split else None
 
-    def _mirror_line(self, n, d, src=None):
-        """Mirror (line): n.p = d duzlemine (yerel) gore ayna. Kafes once duzlemle kesilir, kaynak olmayan yandaki
-        yuzler silinir, kalan yari duzleme gore aynalanir; duzlemdeki noktalar ortak kalir (iki yari tek parca).
+    def _mirror_line(self, n, d, src=None, faces=None):
+        """Mirror (line): n.p = d duzlemine (yerel) gore ayna.
+        faces None (secim yoksa): kafesin tamami onceki gibi islenir - once duzlemle kesilir, kaynak olmayan
+        yandaki yuzler silinir, kalan yari duzleme gore aynalanir; duzlemdeki noktalar ortak kalir (iki yari
+        tek parca, model simetrik olur).
+        faces verilmisse (secim varsa): kafesin geri kalanina dokunulmaz, yalniz o yuzlerin aynasi LightWave
+        Mirror X/Y/Z'deki gibi ayri parca olarak eklenir (duzlemdeki noktalar ortak kalir).
         Kaynak yan: src (secimin merkezi) hangi yandaysa o, yoksa duzlemin negatif yani (Front'ta yukaridan asagi
         cizilen cizgide sol); Flip ters cevirir. Yeni yuz sayisini dondurur (0: kaynak yanda yuz yok)."""
         c = self.cage
@@ -9005,6 +9009,10 @@ class SubDSession:
         s = c.V @ n - d
         near = np.abs(s) < tol
         c.V[near] -= np.outer(s[near], n)                  # duzleme cok yakin noktalar tam duzleme
+        if faces is not None:
+            s = c.V @ n - d
+            keep = np.abs(s) < 10 * eps
+            return len(c.mirror(faces, c.V - 2.0 * np.outer(s, n), keep))
         c.plane_cut(n, d)
         s = c.V @ n - d
         far = {fi for fi, f in enumerate(c.F) if (s[f] > eps).any()}
@@ -9150,6 +9158,7 @@ class SubDSession:
             verts = set(self.selected_verts()) if self.mode == "face" and self.sel else None
             sv = self.selected_verts()                     # Mirror (line): secim kaynak yani belirler
             b["src"] = self.cage.V[sv].mean(0) if mline and sv else None
+            b["faces"] = (self.selected_faces() or None) if mline else None   # secim varsa yalniz o aynalanir
             if verts is not None and self.sym and not mline:
                 M = self.mirror_map()
                 verts |= {M[v] for v in list(verts) if M.get(v) is not None}
@@ -9165,7 +9174,7 @@ class SubDSession:
         b["plane"] = pl
         if pl is not None and mline:
             n, d, p1 = pl
-            b["new"] = self._mirror_line(n, d, b["src"])
+            b["new"] = self._mirror_line(n, d, b["src"], b.get("faces"))
             self._line_show(b["p0"], p1)
             self.info = (T("Mirror  N (%.3f, %.3f, %.3f)   Offset %.3f mm") % (n[0], n[1], n[2], d) if b["new"]
                          else T("Mirror: no polygons on the source side (Flip side)"))
@@ -9204,7 +9213,7 @@ class SubDSession:
                 self.refresh()
                 return
             n, d, _ = pl
-            self.last_op = dict(kind="mplane", before=b["before"], args=dict(src=b["src"]),
+            self.last_op = dict(kind="mplane", before=b["before"], args=dict(src=b["src"], faces=b.get("faces")),
                                 values=dict(Nx=n[0], Ny=n[1], Nz=n[2], Offset=d))
             self.info = T("Mirror: %d polygons") % b["new"]
             self.refresh()
@@ -14677,8 +14686,9 @@ TOOL_TIPS = {
     "Inset": "Inset the selected faces into their own plane",
     "Knife (loop)": "Stays on: click an edge to cut a loop around the model, then slide it",
     "Knife (line)": "Stays on: draw a line to cut the model live with the plane through it",
-    "Mirror (line)": "Stays on: draw a line, the model is mirrored across the plane through it; the far side is "
-                     "replaced (source: the selection's side, else left of a downward line; Flip side in the panel)",
+    "Mirror (line)": "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are "
+                     "mirrored across the plane through it; with no selection the far side is replaced (source: "
+                     "the selection's side, else left of a downward line; Flip side in the panel)",
     "Add points": "Split the selected edges into equal parts (Count in the panel); with nothing selected it stays on: "
                   "click an edge to add a point there",
     "Connect": "Add an edge between two points of one polygon, or between the middles of two of its edges",

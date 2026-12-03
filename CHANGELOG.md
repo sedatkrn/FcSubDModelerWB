@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: **Mirror (line)** mirrored the whole model even with polygons selected. With a selection, only the
+  selected polygons are now mirrored across the drawn plane and added to the cage (as Mirror X / Y / Z already
+  does); with no selection the whole model is still symmetrized across the plane as before.
+
 ## 0.7.1 (2026-11-21)
 
 - **New: lasso selection.** The *Lasso* toggle in the bottom bar (next to Ghost) makes a drag draw a free curve instead
