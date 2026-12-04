@@ -4049,6 +4049,58 @@ def is_subd(obj):
     return obj is not None and "CageFaces" in getattr(obj, "PropertiesList", [])
 
 
+def _target_triangles(obj):
+    """Drape hedefinin ucgen agi, belge (dunya) uzayinda: (Nx3 nokta, Tx3 int indeks) ya da kullanilamazsa None.
+    Mesh::Feature: obj.Mesh.Points + obj.Placement. Part / PartDesign: Part.getShape(obj) (Shape zaten
+    Placement'i icerir) tessellate edilir. NOT: tarama modelinin kendi Mesh.Placement'i de ayriysa (nadir)
+    hedef yanlis yerde "yapisabilir"; boyle olursa burasi (hangi Placement uygulandigi) gozden gecirilmeli."""
+    try:
+        if hasattr(obj, "Mesh") and obj.Mesh is not None and obj.Mesh.CountFacets:
+            m = obj.Mesh
+            pts = np.array([tuple(p) for p in m.Points], dtype=float)
+            pl = obj.Placement
+            if not pl.isIdentity():
+                pts = np.array([tuple(pl.multVec(App.Vector(*p))) for p in pts], dtype=float)
+            tris = np.asarray(m.Topology[1], dtype=np.int64)
+            return (pts, tris) if len(tris) else None
+        import Part
+        sh = Part.getShape(obj)
+        if sh is None or sh.isNull():
+            return None
+        defl = max(sh.BoundBox.DiagonalLength / 500.0, 0.05)
+        pts, tris = sh.tessellate(defl)
+        if not tris:
+            return None
+        return np.array([tuple(p) for p in pts], dtype=float), np.array(tris, dtype=np.int64)
+    except Exception:
+        return None
+
+
+def _ray_down_hits(P, V, F):
+    """P: (N,2) xy noktalari. V: (M,3) ucgen agi noktalari, F: (T,3) int indeks (ucgenler).
+    Her nokta icin dusey (-Z) isinin ucgen agiyla kesistigi en yuksek Z (noktanin tam altindaki en ust
+    yuzey); kesisim yoksa None. Isin dikey oldugu icin test 2B (XY) barisentrik koordinatla yapilir, Z
+    duzlem denklemiyle (barisentrik agirlik) hesaplanir - genel 3B isin / ucgen kesisiminden daha hizli."""
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    v0, v1 = (B - A)[:, :2], (C - A)[:, :2]
+    den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]
+    ok_den = np.abs(den) > 1e-12
+    den_safe = np.where(ok_den, den, 1.0)
+    out = []
+    for px, py in P:
+        v2 = np.array([px, py]) - A[:, :2]
+        u = np.where(ok_den, (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / den_safe, -1.0)
+        w = np.where(ok_den, (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / den_safe, -1.0)
+        t = 1.0 - u - w
+        inside = ok_den & (u >= -1e-9) & (w >= -1e-9) & (t >= -1e-9)
+        if inside.any():
+            z = t * A[:, 2] + u * B[:, 2] + w * C[:, 2]
+            out.append(float(z[inside].max()))
+        else:
+            out.append(None)
+    return out
+
+
 class SubDViewProvider:
     """SubD nesnesinin gorunum sinifi: grup tutamaklari agacta SubD'nin altinda toplanir."""
 
@@ -7027,6 +7079,10 @@ class SubDSession:
             err = self._circle(v, a)
             if err:
                 self.info = err
+        elif k == "drape":
+            err = self._drape(v, a)
+            if err:
+                self.info = err
         elif k == "knife":
             items, maxt = self._knife_cut(*a["edge"])
             self.slide_set(items, min(max(v["t"], 0.0), maxt))
@@ -7160,6 +7216,8 @@ class SubDSession:
                 return self._twist_panel(v)
             if k == "circle":
                 return self._circle_panel(v)
+            if k == "drape":
+                return self._drape_panel(v, a)
             if k == "addpoints":
                 return T("Add points"), [("Count", v["Count"], "", 0, r("Count"))], self.drag is None
             if k == "addpoint":
@@ -10729,6 +10787,99 @@ class SubDSession:
                   ("Even spacing", v["Even"] >= 0.5, lambda on: self.circle_set("Even", float(bool(on))))]
         return T("Circle"), fields, self.drag is None, checks
 
+    # --- Drape: kafesi (secim yoksa tum kafesi) -Z yonunde, panelde / Step dugmeleriyle verilen bir derinlige
+    # kadar indirir; her nokta kendi altinda hedef nesnenin yuzeyine (Offset payiyla) carptiginda orada
+    # durur, altinda yuzey yoksa verilen derinlige kadar inmeyi surdurur (kumas gibi sarkar / sarar). ---
+
+    def drape_tool(self):
+        """Drape dugmesi: hedef nesneyi tiklamak icin armed='drape_pick' acar (Array'in 'Draw axis'i gibi)."""
+        if self.drag or self.grab:
+            return
+        self.armed = None if self.armed == "drape_pick" else "drape_pick"
+        self.info = T("Drape: click the object the cage will drop onto (Esc / right click: cancel)") \
+            if self.armed else ""
+        self.refresh()
+
+    def drape_pick(self, pos):
+        """Drape: tiklanan nesneyi hedef olarak alir (kendi SubD'leri haric) ve araci baslatir."""
+        info = self.view.getObjectInfo((int(pos[0]), int(pos[1])))
+        obj = App.ActiveDocument.getObject(info.get("Object", "")) if info else None
+        self.armed = None
+        if obj is None or obj is self.obj or is_subd(obj):
+            self.info = T("Drape: pick a visible object other than this SubD cage")
+            self.refresh()
+            return
+        self._drape_start(obj)
+
+    def _drape_start(self, obj):
+        """Secili nesneyi (ya da secim yoksa tum kafesi) obj'nin yuzeyi uzerine Drape icin hazirlar."""
+        if self.mode == "object" or self.drag or self.grab:
+            return
+        verts = sorted(self.sel_v) if self.sel_v else list(range(len(self.cage.V)))
+        if not verts:
+            self.info = T("Drape: the cage has no points")
+            self.refresh()
+            return
+        if self._locked_block(verts):
+            return
+        tris = _target_triangles(obj)
+        if tris is None:
+            self.info = T("Drape: the target has no usable surface")
+            self.refresh()
+            return
+        V, _F = tris
+        z0 = float(self.l2w(self.cage.V[verts])[:, 2].mean())
+        depth0 = max(z0 - float(V[:, 2].min()), 0.0)
+        self.drop_tool()
+        self.push()
+        op = self.new_op("drape", dict(Depth=depth0, Gap=0.0), verts=verts, mesh=tris,
+                         target=obj.Name, target_label=obj.Label)
+        self._apply_op(op)
+        self.last_op, self.op = op, None
+        self.refresh()
+
+    def _drape(self, v, a):
+        """Kafesi 'before' durumundan baslayarak -Z'ye indirir (bkz. yukaridaki aciklama)."""
+        verts, (V, F) = a["verts"], a["mesh"]
+        if not verts or not len(F):
+            return T("Drape: the target has no usable surface")
+        W = self.l2w(self.cage.V[verts])
+        depth = max(float(v["Depth"]), 0.0)
+        v["Depth"] = depth
+        offset = float(v["Gap"])
+        floors = W[:, 2] - depth
+        hits = _ray_down_hits(W[:, :2], V, F)
+        landed = 0
+        newZ = np.empty(len(verts), float)
+        for i, (fl, hz) in enumerate(zip(floors, hits)):
+            if hz is not None and hz + offset >= fl - 1e-6:   # yuzeye carpti: orada dur (fl'den asagi inme)
+                newZ[i] = hz + offset
+                landed += 1
+            else:                                            # altinda yuzey yok (ya da henuz oraya inmedi): Depth'e in
+                newZ[i] = fl
+        W2 = W.copy()
+        W2[:, 2] = newZ
+        self.cage.V[verts] = self.w2l(W2)
+        self.info = (T("Drape: depth %.3f mm, gap %.3f mm - %d/%d points landed on %s")
+                    % (depth, offset, landed, len(verts), a.get("target_label", "?")))
+        return None
+
+    def drape_step(self, delta):
+        """Panelin Step - / Step + dugmeleri: Depth'i (en az 0) adim kadar degistirir."""
+        op = self.last_op
+        if op is None or op["kind"] != "drape" or self.drag or self.grab:
+            return
+        self.redo_last("Depth", max(op["values"]["Depth"] + delta, 0.0))
+
+    def _drape_panel(self, v, a):
+        r = lambda name: (lambda val: self.redo_last(name, val))
+        fields = [("Depth", v["Depth"], " mm", 3, r("Depth")), ("Gap", v["Gap"], " mm", 3, r("Gap"))]
+        step = self.step_box.value() if self.step_box.value() > 0 else 1.0
+        buttons = [("◂ " + T("Step"), lambda: self.drape_step(-step)),
+                  (T("Step") + " ▸", lambda: self.drape_step(step)),
+                  (T("Pick target"), self.drape_tool)]
+        return T("Drape") + " – " + a.get("target_label", "?"), fields, self.drag is None, [], None, buttons
+
     def _axis_op(self):
         """Eksen verilebilen son islem (Array / Twist) ya da None; Twist surerken once onaylanir."""
         if self.grab and self.grab.get("kind") == "twist":
@@ -13658,6 +13809,10 @@ class SubDSession:
             fn = {"knife": self.knife, "loop": self.loop_select, "addpoint": self.add_point_at}[self.armed]
             _later(lambda: fn(pos))
             return
+        if self.armed == "drape_pick":
+            cb.setHandled()
+            _later(lambda: self.drape_pick(pos))
+            return
         if self.armed == "magnet":
             cb.setHandled()
             _later(lambda: self.magnet_start(pos))
@@ -14777,6 +14932,8 @@ TOOL_TIPS = {
     "Rotate": "Rotate gizmo",
     "Stretch / Size": "Stretch the selection along an axis or size it uniformly",
     "Magnet": "Stays on: drag on the cage to pull it softly inside the radius; a selection limits it",
+    "Drape": "Click an object, then lower the cage onto it with Depth / Step: it stops where it touches "
+             "the surface (Gap: clearance kept); points with nothing under them keep going down, like a dropped cloth",
     "Crease": "Make the selected edges sharp, or soft again; exact dimensions need sharp edges",
     "Reduce points": "Remove in-between points along nearly straight edges (selection or whole cage)",
     "Merge points": "Merge points at the same position (selection or whole cage)",
@@ -15867,6 +16024,7 @@ class _Overlay(object):
         btn("Rotate", "R", lambda: s.set_gizmo("rotate"), toggle=lambda: s.gizmo.mode == "rotate")
         btn("Stretch / Size", "H", lambda: s.set_gizmo("scale"), toggle=lambda: s.gizmo.mode == "scale")
         btn("Magnet", "", lambda: s.toggle_tool("magnet"), mode="edit", tool="magnet")
+        btn("Drape", "", s.drape_tool, mode="edit", tool="drape_pick")
         # Extrude / Bevel / Inset / Twist: tutamaklari acikken dugme mavi; tekrar tiklamak islemden cikar (handles_done)
         hk = lambda *kinds: (lambda: s.handle_kind() in kinds)
         hb = lambda kinds, fn: (lambda: s.handles_done() if s.handle_kind() in kinds else fn())
