@@ -4057,22 +4057,25 @@ def _target_triangles(obj):
     try:
         if hasattr(obj, "Mesh") and obj.Mesh is not None and obj.Mesh.CountFacets:
             m = obj.Mesh
-            pts = np.array([tuple(p) for p in m.Points], dtype=float)
+            pts_raw, tris_raw = m.Topology
+            pts = np.array([(p.x, p.y, p.z) for p in pts_raw], dtype=float)
             pl = obj.Placement
             if not pl.isIdentity():
-                pts = np.array([tuple(pl.multVec(App.Vector(*p))) for p in pts], dtype=float)
-            tris = np.asarray(m.Topology[1], dtype=np.int64)
+                pts = np.array([(w.x, w.y, w.z) for w in (pl.multVec(App.Vector(*p)) for p in pts)], dtype=float)
+            tris = np.asarray(tris_raw, dtype=np.int64)
             return (pts, tris) if len(tris) else None
         import Part
         sh = Part.getShape(obj)
         if sh is None or sh.isNull():
             return None
         defl = max(sh.BoundBox.DiagonalLength / 500.0, 0.05)
-        pts, tris = sh.tessellate(defl)
-        if not tris:
+        pts_raw, tris_raw = sh.tessellate(defl)
+        if not tris_raw:
             return None
-        return np.array([tuple(p) for p in pts], dtype=float), np.array(tris, dtype=np.int64)
-    except Exception:
+        pts = np.array([(p.x, p.y, p.z) for p in pts_raw], dtype=float)
+        return pts, np.array(tris_raw, dtype=np.int64)
+    except Exception as e:
+        App.Console.PrintWarning("Drape: _target_triangles(%s) failed: %r\n" % (getattr(obj, "Name", obj), e))
         return None
 
 
