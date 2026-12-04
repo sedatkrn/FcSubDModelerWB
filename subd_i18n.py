@@ -311,6 +311,8 @@ TR = {
     'Gap': 'Boşluk',
     'Step': 'Adım',
     'Pick target': 'Hedef seç',
+    'Trim to target': 'Hedefe göre kırp',
+    '  -  %d polygons trimmed': '  -  %d çokgen kırpıldı',
     'Click an object, then lower the cage onto it with Depth / Step: it stops where it touches the surface (Gap: clearance kept); points with nothing under them keep going down, like a dropped cloth': 'Bir nesneye tıkla, sonra kafesi Derinlik / Adım ile üzerine indir: yüzeye değdiği yerde durur (Boşluk: bırakılan pay); altında yüzey olmayan noktalar bırakılmış bir kumaş gibi inmeye devam eder',
     'Radius %.3f mm': 'Yarıçap %.3f mm',
     'Spherical': 'Küresel',

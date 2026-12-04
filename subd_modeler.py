@@ -10894,7 +10894,7 @@ class SubDSession:
         depth0 = max(z0 - float(V[:, 2].min()), 0.0)
         self.drop_tool()
         self.push()
-        op = self.new_op("drape", dict(Depth=depth0, Gap=0.0), verts=verts, mesh=tris,
+        op = self.new_op("drape", dict(Depth=depth0, Gap=0.0, Trim=0.0), verts=verts, mesh=tris,
                          target=obj.Name, target_label=obj.Label)
         self._apply_op(op)
         self.last_op, self.op = op, None
@@ -10940,8 +10940,20 @@ class SubDSession:
         W2 = W.copy()
         W2[:, 2] = newZ
         self.cage.V[verts] = self.w2l(W2)
+        trimmed = 0
+        if v.get("Trim", 0.0) >= 0.5:
+            # Basit sinir kesimi: hedefin altinda yuzeyi olmayan (est None) noktalarin cogunlukta oldugu yuzler
+            # tamamen silinir; sinir mevcut kafes cizgilerini takip eder (yeni nokta eklenmez, cozunurluge bagli
+            # "merdiven" gibi gorunebilir). Yalniz tamami 'verts' icinde olan yuzler degerlendirilir.
+            inside = {verts[i] for i in range(len(verts)) if est[i] is not None}
+            dead = [fi for fi, f in enumerate(self.cage.F)
+                    if all(p in idx for p in f) and sum(1 for p in f if p in inside) * 2 < len(f)]
+            if dead:
+                self.cage.delete_parts(faces=dead)
+                trimmed = len(dead)
         self.info = (T("Drape: depth %.3f mm, gap %.3f mm - %d/%d points landed on %s")
-                    % (depth, offset, landed, len(verts), a.get("target_label", "?")))
+                    % (depth, offset, landed, len(verts), a.get("target_label", "?"))
+                    + (T("  -  %d polygons trimmed") % trimmed if trimmed else ""))
         return None
 
     def drape_step(self, delta):
@@ -10958,7 +10970,8 @@ class SubDSession:
         buttons = [("◂ " + T("Step"), lambda: self.drape_step(-step)),
                   (T("Step") + " ▸", lambda: self.drape_step(step)),
                   (T("Pick target"), self.drape_tool)]
-        return T("Drape") + " – " + a.get("target_label", "?"), fields, self.drag is None, [], None, buttons
+        checks = [("Trim to target", v.get("Trim", 0.0) >= 0.5, lambda on: self.redo_last("Trim", float(bool(on))))]
+        return T("Drape") + " – " + a.get("target_label", "?"), fields, self.drag is None, checks, None, buttons
 
     def _axis_op(self):
         """Eksen verilebilen son islem (Array / Twist) ya da None; Twist surerken once onaylanir."""
