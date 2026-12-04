@@ -280,6 +280,25 @@ class Cage:
         return Cage(np.array(V, float), F)
 
     @staticmethod
+    def plane(size=(100.0, 100.0), segs=(1, 1), axis=2):
+        """Duz dortgen kafes (plane): size (Length, Width) mm, segs (Segments Length, Segments Width) dilim;
+        merkez orijinde. axis: duzlemin normali (0 = X: YZ duzlemi, 1 = Y: XZ duzlemi, 2 = Z: XY duzlemi,
+        varsayilan); u, v box()'taki gibi (u x v = +axis) secilir, yuz +axis yonune bakar."""
+        nu, nv = max(int(segs[0]), 1), max(int(segs[1]), 1)
+        hu, hv = size[0] / 2.0, size[1] / 2.0
+        u, v = ((1, 2), (2, 0), (0, 1))[axis]
+        index, V = {}, []
+        for b in range(nv + 1):
+            for a in range(nu + 1):
+                p = [0.0, 0.0, 0.0]
+                p[u], p[v] = -hu + 2 * hu * a / nu, -hv + 2 * hv * b / nv
+                index[(a, b)] = len(V)
+                V.append(p)
+        F = [[index[(a, b)], index[(a + 1, b)], index[(a + 1, b + 1)], index[(a, b + 1)]]
+             for b in range(nv) for a in range(nu)]
+        return Cage(np.array(V, float), F)
+
+    @staticmethod
     def cylinder(diameter=100.0, height=100.0, segs=16, hsegs=1, topo=False):
         """Silindir: Z ekseni boyunca, merkez orijinde; yan duvar segs x hsegs dortgen. topo=False: kapaklar
         merkeze ucgen yelpaze (segs ucgen). topo=True: kapaklar tamamen dortgen (SubD'ye uygun): ortada k x k
@@ -4267,6 +4286,7 @@ def _falloff(t, mode):
     return 0.5 * (1.0 + np.cos(math.pi * t))
 _last_box = {"Width": 100.0, "Depth": 100.0, "Height": 100.0,           # Box paneli son degerleri (mm, dilim)
              "Segments X": 1.0, "Segments Y": 1.0, "Segments Z": 1.0}
+_last_plane = {"Length": 100.0, "Width": 100.0, "Segments Length": 1.0, "Segments Width": 1.0, "Axis": 2.0}
 def _param():
     """Modelleyici ayarlari (FreeCAD parametreleri; dil ayariyla ayni yer)."""
     return App.ParamGet(subd_i18n.PARAM)
@@ -5321,6 +5341,7 @@ class SubDSession:
         self.rail_elastic = 0.1      # ... esneklik: 0 zincir (boylar korunur), 1 lastik; 0.1 kablo
         self._last_click = None      # cift tiklama (kilavuzu yeniden duzenleme)
         self.box_vals = dict(_last_box)  # Box paneli: son kullanilan degerler (modelleyici kapansa da)
+        self.plane_vals = dict(_last_plane)  # Plane paneli
         self.cyl_vals = dict(_last_cyl)  # Cylinder paneli (iki topoloji ortak)
         self.sph_vals, self.tsph_vals, self.tor_vals = dict(_last_sph), dict(_last_tsph), dict(_last_tor)
         self.bridge_vals = {"Number of Cuts": 0.0, "Twist": 0.0, "Smoothness": 0.0, "Profile Factor": 0.0,
@@ -5659,6 +5680,36 @@ class SubDSession:
             b.setValue(v[n])
             b.blockSignals(False)
         return Cage.box([v[n] for n in self.BOX_SIZE], [int(v[n]) for n in self.BOX_SEGS])
+
+    PLANE_SIZE = ("Length", "Width")
+    PLANE_SEGS = ("Segments Length", "Segments Width")
+
+    def add_plane(self):
+        """Create > Plane: her zaman YENI bir SubD nesnesi; varsayilan XY duzleminde (Axis: Z)."""
+        if self.drag or self.grab:
+            return
+        if self.mode != "object":
+            self.enter_object_mode()
+        self.object_new_plane()
+
+    def object_new_plane(self):
+        vals = dict(self.plane_vals)
+        self._new_cage_object("SubD plane", self._plane_cage(vals))
+        self.last_op = self.new_op("planeprim", vals)   # 'plane' adi Knife kesme dusleminde kullanili: 'planeprim'
+        self.op = None
+        self.info = T("Plane: size / segments / axis in the panel")
+        self.refresh()
+
+    def _plane_cage(self, v):
+        """Plane degerlerini sinirla (olcu > 0, segment 1-128, eksen 0-2) ve kafesi kur."""
+        for n in self.PLANE_SIZE:
+            v[n] = max(float(v[n]), 0.001)
+        for n in self.PLANE_SEGS:
+            v[n] = float(min(max(int(round(v[n])), 1), 128))
+        v["Axis"] = float(min(max(int(round(v["Axis"])), 0), 2))
+        self.plane_vals = dict(v)
+        _last_plane.update(v)
+        return Cage.plane([v[n] for n in self.PLANE_SIZE], [int(v[n]) for n in self.PLANE_SEGS], int(v["Axis"]))
 
     def object_duplicate(self):
         """Secili nesnelerin kopyalari (ayni yerde); kopyalar secili olur, gizmoyla tasinabilir."""
@@ -6985,6 +7036,9 @@ class SubDSession:
         if k == "box":
             self.cage = self._box_cage(v)
             self.sel, self.sel_v, self.sel_e = set(), set(), set()
+        elif k == "planeprim":
+            self.cage = self._plane_cage(v)
+            self.sel, self.sel_v, self.sel_e = set(), set(), set()
         elif k == "cylinder":
             self.cage = self._cyl_cage(v, a["topo"])
             self.sel, self.sel_v, self.sel_e = set(), set(), set()
@@ -7187,6 +7241,11 @@ class SubDSession:
             if k == "box":
                 return T("Box"), [mm(n) for n in self.BOX_SIZE] + \
                     [(n, v[n], "", 0, r(n)) for n in self.BOX_SEGS], self.drag is None
+            if k == "planeprim":
+                axis = int(v["Axis"])
+                checks = [(n, axis == i, lambda on, i=i: self.redo_last("Axis", float(i))) for i, n in enumerate("XYZ")]
+                return T("Plane"), [mm(n) for n in self.PLANE_SIZE] + \
+                    [(n, v[n], "", 0, r(n)) for n in self.PLANE_SEGS], self.drag is None, checks, T("Axis (normal)")
             if k == "cylinder":
                 segs = (("Segments", v["Segments"], "", 0, r("Segments"), (4, 8, 32)) if a["topo"]
                         else ("Segments", v["Segments"], "", 0, r("Segments")))   # Topo: 8..32, 4'er 4'er
@@ -14868,6 +14927,8 @@ TOOL_TIPS = {
     "Solid (STEP)": "Make a parametric B-rep solid from the SubD surface, ready for STEP export and PartDesign",
     "Close": "Write the cage to the document and close the modeler",
     "Box": "Add a box; set its size and segments in the panel",
+    "Plane": "Add a flat grid; set length, width, segments and the plane (X / Y / Z normal) in the panel "
+             "(default: XY plane)",
     "Cylinder": "Add a new cylinder object along Z",
     "Cage B-rep": "Add the control cage itself as a B-rep (flat faces, solid when closed) to the document, e.g. for jewellery or mechanical design",
     "Sphere": "Add a sphere: classic (poles) or Topo sphere (all quads)",
@@ -16009,6 +16070,7 @@ class _Overlay(object):
         btn("Close", "", lambda: _later(s.close))
         head("Primitives")
         btn("Box", "", s.add_box)
+        btn("Plane", "", s.add_plane)
         menu_btn("Cylinder", [("Cylinder", lambda: s.add_cylinder()), ("Topo cylinder", lambda: s.add_cylinder(True))])
         menu_btn("Sphere", [("Sphere", lambda: s.add_sphere()), ("Topo sphere", lambda: s.add_sphere(True))])
         btn("Torus", "", s.add_torus)
