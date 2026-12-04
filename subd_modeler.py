@@ -10911,24 +10911,55 @@ class SubDSession:
         offset = float(v["Gap"])
         floors = W[:, 2] - depth
         hits = _ray_down_hits(W[:, :2], V, F)
-        # dusuk cozunurlukte taranmis yuzeyin kucuk delikleri (ya da ara bosluklari) bir kafes noktasinin tam
-        # ustune denk gelebilir: isin orada hicbir yere carpmaz. Boyle tek basina kalan noktalari (komsularinin
-        # cogu isabet etmisse) komsu isabetlerinin ortalamasina tahmin ederiz; gercek bir sarkma / tasma (komsulari
-        # da isabet etmemis genis bir bolge) hala Depth'e kadar inmeyi surdurur."""
+        # Taranmis yuzeyde kucuk delikler/bosluklar tek bir noktayi degil, bitisik BIRCOK noktayi da
+        # kapsayabilir (genis bir tarama deligi). Tek halkali (1-ring) komsu ortalamasi byoyle genis
+        # bosluklarin icini doldurmaya yetmez: ic noktalarin komsulari da isabetsiz kalir ve sonucta
+        # kafes orada duz/yamali bir sekilde Depth tabanina duser. Bunun yerine, isabet eden noktalardan
+        # baslayarak kafes topolojisi uzerinde yinelemeli (Jacobi) bir yayilim/enterpolasyon yapariz:
+        # bosluga komsu her nokta, komsularinin degerinin ortalamasina yaklasir, bu da bosluk sinirindan
+        # ice dogru yumusak (kumas gibi gerilmis) bir yuzey olusturur. Hicbir isabetli noktaya kafes
+        # uzerinden ulasamayan (tamamen izole, tum bolgede hic isabet yok) noktalar None kalir ve eskisi
+        # gibi Depth tabanina iner (gercek bir sarkma / nesnenin kenari / genis bir delik varsayilir).
+        n = len(verts)
         idx = {g: i for i, g in enumerate(verts)}
-        neigh = [[] for _ in verts]
+        ei_l, ej_l = [], []
         for e in self.cage.edges():
             a1, b1 = tuple(e)
             i1, i2 = idx.get(a1), idx.get(b1)
             if i1 is not None and i2 is not None:
-                neigh[i1].append(i2)
-                neigh[i2].append(i1)
-        est = list(hits)
-        for i in range(len(verts)):
-            if est[i] is None:
-                ns = [hits[j] for j in neigh[i] if hits[j] is not None]
-                if ns:
-                    est[i] = sum(ns) / len(ns)
+                ei_l.append(i1); ej_l.append(i2)
+                ei_l.append(i2); ej_l.append(i1)
+        known = np.array([h is not None for h in hits], dtype=bool)
+        vals = np.array([h if h is not None else 0.0 for h in hits], dtype=float)
+        if ei_l and known.any() and not known.all():
+            ei = np.array(ei_l, dtype=np.int64)
+            ej = np.array(ej_l, dtype=np.int64)
+            deg = np.zeros(n, dtype=float)
+            np.add.at(deg, ei, 1.0)
+            # kafes grafiginde hangi bilinmeyen noktalarin, komsuluk uzerinden en az bir isabetli noktaya
+            # ulasabildigini bul (genisleyen cephe / dalga yayilimi); ulasamayanlar izole kabul edilir.
+            reach = known.copy()
+            frontier = known.copy()
+            for _ in range(n):
+                if not frontier.any():
+                    break
+                nxt = np.zeros(n, dtype=bool)
+                nxt[ej[frontier[ei]]] = True
+                nxt &= ~reach
+                if not nxt.any():
+                    break
+                reach |= nxt
+                frontier = nxt
+            fillable = reach & ~known
+            if fillable.any():
+                for _ in range(200):
+                    acc = np.zeros(n, dtype=float)
+                    np.add.at(acc, ei, vals[ej])
+                    avg = np.divide(acc, np.maximum(deg, 1.0))
+                    vals = np.where(fillable, avg, vals)
+            est = [float(vals[i]) if (known[i] or fillable[i]) else None for i in range(n)]
+        else:
+            est = list(hits)
         landed = 0
         newZ = np.empty(len(verts), float)
         for i, (fl, hz) in enumerate(zip(floors, est)):
