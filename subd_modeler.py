@@ -4098,6 +4098,23 @@ def _target_triangles(obj):
         return None
 
 
+def _upward_triangles(V, F):
+    """Yalniz yukari bakan ucgenleri tutar. Taranmis bir kabuktaki kucuk bir delikten gecen dikey isin, kabugun
+    ic/alt yuzeyine (disa gore asagi bakan, yani isina arkasi donuk ucgenlere) carpip noktayi govdenin icine
+    indirirdi; bu ucgenler hesaptan cikarilir. Yonelimin ters oldugu (normaller iceri bakan) aglar icin isaretin
+    yonu, en ustteki ucgenlerin normaline gore secilir. Cok az ucgen kalirsa (tutarsiz yonelim) tum ag kullanilir."""
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    nz = np.cross(B - A, C - A)[:, 2]
+    cz = (A[:, 2] + B[:, 2] + C[:, 2]) / 3.0
+    k = max(len(F) // 20, 1)
+    top = np.argsort(cz)[-k:]
+    sign = 1.0 if float(nz[top].sum()) >= 0.0 else -1.0
+    keep = sign * nz > 0.0
+    if int(keep.sum()) < max(len(F) // 10, 1):
+        return F
+    return F[keep]
+
+
 def _ray_down_hits(P, V, F):
     """P: (N,2) xy noktalari. V: (M,3) ucgen agi noktalari, F: (T,3) int indeks (ucgenler).
     Her nokta icin dusey (-Z) isinin ucgen agiyla kesistigi en yuksek Z (noktanin tam altindaki en ust
@@ -10890,6 +10907,7 @@ class SubDSession:
             self.refresh()
             return
         V, _F = tris
+        tris = (V, _upward_triangles(V, _F))   # kabugun ic/alt yuzeyi isin hesabina girmesin
         z0 = float(self.l2w(self.cage.V[verts])[:, 2].mean())
         depth0 = max(z0 - float(V[:, 2].min()), 0.0)
         self.drop_tool()
@@ -10911,15 +10929,11 @@ class SubDSession:
         offset = float(v["Gap"])
         floors = W[:, 2] - depth
         hits = _ray_down_hits(W[:, :2], V, F)
-        # Taranmis yuzeyde kucuk delikler/bosluklar tek bir noktayi degil, bitisik BIRCOK noktayi da
-        # kapsayabilir (genis bir tarama deligi). Tek halkali (1-ring) komsu ortalamasi byoyle genis
-        # bosluklarin icini doldurmaya yetmez: ic noktalarin komsulari da isabetsiz kalir ve sonucta
-        # kafes orada duz/yamali bir sekilde Depth tabanina duser. Bunun yerine, isabet eden noktalardan
-        # baslayarak kafes topolojisi uzerinde yinelemeli (Jacobi) bir yayilim/enterpolasyon yapariz:
-        # bosluga komsu her nokta, komsularinin degerinin ortalamasina yaklasir, bu da bosluk sinirindan
-        # ice dogru yumusak (kumas gibi gerilmis) bir yuzey olusturur. Hicbir isabetli noktaya kafes
-        # uzerinden ulasamayan (tamamen izole, tum bolgede hic isabet yok) noktalar None kalir ve eskisi
-        # gibi Depth tabanina iner (gercek bir sarkma / nesnenin kenari / genis bir delik varsayilir).
+        # Taranmis yuzeydeki delikler (hedefin ICINDE kalan, etrafi isabetli noktalarla cevrili bosluklar) isin
+        # kacirir. Bu bosluklari, isabetli noktalardan baslayarak kafes topolojisi uzerinde yinelemeli (Jacobi)
+        # yayilimla doldururuz: yumusak, kumas gibi gerilmis bir yuzey. ONEMLI: yalniz KAPALI bosluklar doldurulur;
+        # kafesin kenarina / secimin disina uzanan bilinmeyen bolge nesnenin DISIDIR (altinda yuzey yok) ve eskisi
+        # gibi Depth tabanina iner, yoksa Depth hicbir ise yaramaz hale gelir.
         n = len(verts)
         idx = {g: i for i, g in enumerate(verts)}
         ei_l, ej_l = [], []
@@ -10931,35 +10945,55 @@ class SubDSession:
                 ei_l.append(i2); ej_l.append(i1)
         known = np.array([h is not None for h in hits], dtype=bool)
         vals = np.array([h if h is not None else 0.0 for h in hits], dtype=float)
+        fillable = np.zeros(n, dtype=bool)
         if ei_l and known.any() and not known.all():
             ei = np.array(ei_l, dtype=np.int64)
             ej = np.array(ej_l, dtype=np.int64)
             deg = np.zeros(n, dtype=float)
             np.add.at(deg, ei, 1.0)
-            # kafes grafiginde hangi bilinmeyen noktalarin, komsuluk uzerinden en az bir isabetli noktaya
-            # ulasabildigini bul (genisleyen cephe / dalga yayilimi); ulasamayanlar izole kabul edilir.
-            reach = known.copy()
-            frontier = known.copy()
-            for _ in range(n):
-                if not frontier.any():
-                    break
-                nxt = np.zeros(n, dtype=bool)
-                nxt[ej[frontier[ei]]] = True
-                nxt &= ~reach
-                if not nxt.any():
-                    break
-                reach |= nxt
-                frontier = nxt
-            fillable = reach & ~known
+            # "acik" noktalar: kafesin dis kenarinda ya da secimin siniri uzerinde olanlar
+            open_v = np.zeros(n, dtype=bool)
+            ecount = {}
+            for f in self.cage.F:
+                for k in range(len(f)):
+                    ek = frozenset((f[k], f[(k + 1) % len(f)]))
+                    ecount[ek] = ecount.get(ek, 0) + 1
+            for ek, c in ecount.items():
+                a1, b1 = tuple(ek)
+                i1, i2 = idx.get(a1), idx.get(b1)
+                if c == 1 or (i1 is None) != (i2 is None):
+                    if i1 is not None:
+                        open_v[i1] = True
+                    if i2 is not None:
+                        open_v[i2] = True
+            nb = [[] for _ in range(n)]
+            for i1, i2 in zip(ei_l, ej_l):
+                nb[i1].append(i2)
+            seen = np.zeros(n, dtype=bool)
+            for s0 in range(n):
+                if known[s0] or seen[s0]:
+                    continue
+                comp, stack, exterior, touches = [s0], [s0], False, False
+                seen[s0] = True
+                while stack:
+                    u = stack.pop()
+                    exterior = exterior or bool(open_v[u])
+                    for w in nb[u]:
+                        if known[w]:
+                            touches = True
+                        elif not seen[w]:
+                            seen[w] = True
+                            stack.append(w)
+                            comp.append(w)
+                if touches and not exterior:
+                    fillable[comp] = True
             if fillable.any():
-                for _ in range(200):
+                for _ in range(300):
                     acc = np.zeros(n, dtype=float)
                     np.add.at(acc, ei, vals[ej])
                     avg = np.divide(acc, np.maximum(deg, 1.0))
                     vals = np.where(fillable, avg, vals)
-            est = [float(vals[i]) if (known[i] or fillable[i]) else None for i in range(n)]
-        else:
-            est = list(hits)
+        est = [float(vals[i]) if (known[i] or fillable[i]) else None for i in range(n)]
         landed = 0
         newZ = np.empty(len(verts), float)
         for i, (fl, hz) in enumerate(zip(floors, est)):
