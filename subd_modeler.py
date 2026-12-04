@@ -11005,19 +11005,77 @@ class SubDSession:
         self.cage.V[verts] = self.w2l(W2)
         trimmed = 0
         if v.get("Trim", 0.0) >= 0.5:
-            # Basit sinir kesimi: hedefin altinda yuzeyi olmayan (est None) noktalarin cogunlukta oldugu yuzler
-            # tamamen silinir; sinir mevcut kafes cizgilerini takip eder (yeni nokta eklenmez, cozunurluge bagli
-            # "merdiven" gibi gorunebilir). Yalniz tamami 'verts' icinde olan yuzler degerlendirilir.
-            inside = {verts[i] for i in range(len(verts)) if est[i] is not None}
-            dead = [fi for fi, f in enumerate(self.cage.F)
-                    if all(p in idx for p in f) and sum(1 for p in f if p in inside) * 2 < len(f)]
-            if dead:
-                self.cage.delete_parts(faces=dead)
-                trimmed = len(dead)
+            trimmed = self._drape_trim(verts, idx, hits, est, floors, offset, W[:, :2], V, F)
         self.info = (T("Drape: depth %.3f mm, gap %.3f mm - %d/%d points landed on %s")
                     % (depth, offset, landed, len(verts), a.get("target_label", "?"))
                     + (T("  -  %d polygons trimmed") % trimmed if trimmed else ""))
         return None
+
+    def _drape_trim(self, verts, idx, hits, est, floors, offset, Wxy, V, F):
+        """Hedefin silueti boyunca kesim (Trim to target). Yuzeyi olan (isabetli) nokta ile yuzeyi olmayan nokta
+        arasindaki her kafes kenarinda, silueti ikiye bolme (bisection) ile bulur ve oraya TAM silueti uzerinde
+        bir nokta koyar (split_edges). Sonra her cokgeni, kenarlarinda olusan iki nokta arasindan DUZ bir cizgiyle
+        keser (connect) ve hedefin disinda kalan parcalari siler. Dondurur: silinen cokgen sayisi."""
+        cage, n = self.cage, len(verts)
+        known = [h is not None for h in hits]
+        outside = [e is None for e in est]
+        cross = {}
+        for e in cage.face_edges():
+            a1, b1 = tuple(e)
+            i1, i2 = idx.get(a1), idx.get(b1)
+            if i1 is None or i2 is None:
+                continue
+            if known[i1] and outside[i2]:
+                cross[e] = (a1, i1, i2)
+            elif known[i2] and outside[i1]:
+                cross[e] = (b1, i2, i1)
+        newset = set()
+        if cross:
+            keys = list(cross)
+            A = np.array([Wxy[cross[k][1]] for k in keys])
+            B = np.array([Wxy[cross[k][2]] for k in keys])
+            lo, hi = np.zeros(len(keys)), np.ones(len(keys))
+            loz = np.array([hits[cross[k][1]] for k in keys], dtype=float)
+            for _ in range(12):                       # siluet, kenarin ic ucundan 1/4096 hassasiyetle bulunur
+                mid = (lo + hi) / 2.0
+                hz = _ray_down_hits(A + (B - A) * mid[:, None], V, F)
+                for j, h in enumerate(hz):
+                    if h is None:
+                        hi[j] = mid[j]
+                    else:
+                        lo[j], loz[j] = mid[j], h
+            t = np.clip(lo, 0.02, 0.98)
+            at = {k: (cross[k][0], float(t[j])) for j, k in enumerate(keys)}
+            new = cage.split_edges(list(at), at=at)
+            ids, zs = [], []
+            for j, k in enumerate(keys):
+                fl = (1.0 - t[j]) * floors[cross[k][1]] + t[j] * floors[cross[k][2]]
+                z = loz[j] + offset
+                ids.append(new[k][1][0])
+                zs.append(z if z >= fl - 1e-6 else fl)
+            Wn = self.l2w(cage.V[ids])
+            Wn[:, 2] = zs
+            cage.V[ids] = self.w2l(Wn)
+            newset = set(ids)
+            pairs = []
+            for f in cage.F:
+                c = [p for p in f if p in newset]
+                if len(c) == 2 and all(p in idx or p in newset for p in f):
+                    pairs.append((c[0], c[1]))
+            cage.connect(pairs)                       # cokgeni iki yeni nokta arasindan duz cizgiyle ikiye boler
+        inside_ids = {verts[i] for i in range(n) if est[i] is not None}
+        outside_ids = {verts[i] for i in range(n) if est[i] is None}
+        dead = []
+        for fi, f in enumerate(cage.F):
+            if not all(p in idx or p in newset for p in f):
+                continue
+            n_in = sum(p in inside_ids for p in f)
+            n_out = sum(p in outside_ids for p in f)
+            if n_out > 0 and (n_in == 0 or n_out > n_in):
+                dead.append(fi)
+        if dead:
+            cage.delete_parts(faces=dead)
+        return len(dead)
 
     def drape_step(self, delta):
         """Panelin Step - / Step + dugmeleri: Depth'i (en az 0) adim kadar degistirir."""
