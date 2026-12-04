@@ -4070,17 +4070,15 @@ def is_subd(obj):
 
 def _target_triangles(obj):
     """Drape hedefinin ucgen agi, belge (dunya) uzayinda: (Nx3 nokta, Tx3 int indeks) ya da kullanilamazsa None.
-    Mesh::Feature: obj.Mesh.Points + obj.Placement. Part / PartDesign: Part.getShape(obj) (Shape zaten
-    Placement'i icerir) tessellate edilir. NOT: tarama modelinin kendi Mesh.Placement'i de ayriysa (nadir)
-    hedef yanlis yerde "yapisabilir"; boyle olursa burasi (hangi Placement uygulandigi) gozden gecirilmeli."""
+    Mesh::Feature: obj.Mesh.Topology (noktalar Placement'i zaten icerir). Part / PartDesign:
+    Part.getShape(obj) (Shape zaten Placement'i icerir) tessellate edilir."""
     try:
         if hasattr(obj, "Mesh") and obj.Mesh is not None and obj.Mesh.CountFacets:
             m = obj.Mesh
             pts_raw, tris_raw = m.Topology
             pts = np.array([(p.x, p.y, p.z) for p in pts_raw], dtype=float)
-            pl = obj.Placement
-            if not pl.isIdentity():
-                pts = np.array([(w.x, w.y, w.z) for w in (pl.multVec(App.Vector(*p)) for p in pts)], dtype=float)
+            # Mesh.Topology noktalari Placement'i ZATEN icerir (dunya koordinati). Ikinci kez uygulamak hedefi
+            # Placement kadar kaydirir (orn. Y'de 8 mm) ve isinlar yanlis yerde yuzey arar.
             tris = np.asarray(tris_raw, dtype=np.int64)
             return (pts, tris) if len(tris) else None
         import Part
