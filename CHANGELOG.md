@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.0 (2026-12-04)
+
+- **New: Drape** (Modify > Transform > Drape). Click a mesh, Part or PartDesign object in the 3D view and the cage
+  (or the selected points) is lowered along -Z onto it, like a piece of cloth dropped on the object: every point
+  stops where it touches the object's real surface (found by casting a vertical ray at the surface triangles, so the
+  point counts of the cage and the target do not have to match). The panel offers **Depth** (how far down the cage may
+  go; type a larger value to go further), **Gap** (clearance kept above the surface, e.g. cloth thickness) and
+  **Step** buttons to move Depth by the Step value. The result is baked into the cage; the panel stays editable
+  (like the other tools) until you start something else. Points with nothing under them keep going down to
+  Depth, while small holes inside a scanned mesh are bridged from the surrounding surface. Rays only see
+  upward-facing triangles, so a hole in a scanned shell no longer lets points fall onto its inner side.
+- **New: Drape > Trim to target.** Cuts the cage along the target's outline: where the outline crosses a cage edge a
+  new point is placed exactly on it, each polygon is split along a straight line between its two new points, and the
+  part outside the object is deleted, so the cage edge sits on the object's edge. Slower than plain Drape at high
+  cage resolutions.
+- **New: Plane** (Create > Primitives > Plane). A flat grid with Length / Width, segment counts and the plane
+  (X / Y / Z normal, default XY) in the panel, rebuilt as you type. Handy as the cloth for Drape.
+- Turkish translations for the new tools.
+
 ## 0.8.0 (2026-12-03)
 
 - Fixed: **Mirror (line)** mirrored the whole model even with polygons selected. With a selection, only the

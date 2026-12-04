@@ -76,6 +76,13 @@ or improve the quality of the B-rep are very welcome.
   the axis by a falloff curve (Linear, Smooth, Ease in, Ease out, Peak, Dome). Move the mouse for the angle, click to
   accept, then edit the values in the panel. *Cuts* splits the selection along the axis first so the twist is smooth.
   The axis is a drawn line (snapping), Axis X / Y / Z or numbers, as in Array.
+- **Drape** (Modify > Transform > Drape): click another object (mesh, Part or PartDesign) and the cage, or the
+  selected points, is lowered along -Z onto it like a piece of cloth; every point stops on the object's real surface
+  (vertical ray against its triangles, so the point counts need not match). *Depth* is how far down the cage may go,
+  *Gap* the clearance kept above the surface, *Step* buttons move Depth by the Step value. *Trim to target* cuts the
+  cage along the object's outline (new points exactly on the edge, polygons split by a straight line, the outside part
+  removed). Use a **Create > Plane** with enough segments as the cloth; narrow features smaller than the cage
+  spacing need more segments.
 - **Distance** (top bar, key U): measures the distance between two points (cage points, edge middles, polygon centers,
   other objects or the surface) in Edit and Object mode. With *Keep (fixed)* the measurement stays, follows the cage
   points when they move and is deleted with the × next to its text; otherwise it is temporary.
@@ -129,7 +136,7 @@ or improve the quality of the B-rep are very welcome.
 - Exact position, rotation and size in the viewport panel
 - Shell (Modify): whole object or selected polygons, inside / outside / centered, detail filter for a smooth inner side, fill / sharp / flat rims
 - SubD options: edit / final level, open edge rule, smooth triangles, zebra stripes; solid precision presets and G0 / G1 / G2 continuity (regular patches exported exactly)
-- New box with a Box panel (width / depth / height and X / Y / Z segments, rebuilt as you type), new cylinder or all-quad topo cylinder (diameter / height / segments), duplicate (D), mirror across X / Y / Z, delete, solids for all selected objects
+- New box with a Box panel (width / depth / height and X / Y / Z segments, rebuilt as you type), new plane (length / width / segments, X / Y / Z normal), new cylinder or all-quad topo cylinder (diameter / height / segments), duplicate (D), mirror across X / Y / Z, delete, solids for all selected objects
 - O (or Tab) on a selected object edits its cage; the other objects stay visible as reference
 
 **CAD side**
