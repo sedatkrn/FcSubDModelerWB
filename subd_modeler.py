@@ -10911,12 +10911,30 @@ class SubDSession:
         offset = float(v["Gap"])
         floors = W[:, 2] - depth
         hits = _ray_down_hits(W[:, :2], V, F)
+        # dusuk cozunurlukte taranmis yuzeyin kucuk delikleri (ya da ara bosluklari) bir kafes noktasinin tam
+        # ustune denk gelebilir: isin orada hicbir yere carpmaz. Boyle tek basina kalan noktalari (komsularinin
+        # cogu isabet etmisse) komsu isabetlerinin ortalamasina tahmin ederiz; gercek bir sarkma / tasma (komsulari
+        # da isabet etmemis genis bir bolge) hala Depth'e kadar inmeyi surdurur."""
+        idx = {g: i for i, g in enumerate(verts)}
+        neigh = [[] for _ in verts]
+        for e in self.cage.edges():
+            a1, b1 = tuple(e)
+            i1, i2 = idx.get(a1), idx.get(b1)
+            if i1 is not None and i2 is not None:
+                neigh[i1].append(i2)
+                neigh[i2].append(i1)
+        est = list(hits)
+        for i in range(len(verts)):
+            if est[i] is None:
+                ns = [hits[j] for j in neigh[i] if hits[j] is not None]
+                if ns:
+                    est[i] = sum(ns) / len(ns)
         landed = 0
         newZ = np.empty(len(verts), float)
-        for i, (fl, hz) in enumerate(zip(floors, hits)):
+        for i, (fl, hz) in enumerate(zip(floors, est)):
             if hz is not None and hz + offset >= fl - 1e-6:   # yuzeye carpti: orada dur (fl'den asagi inme)
                 newZ[i] = hz + offset
-                landed += 1
+                landed += hits[i] is not None
             else:                                            # altinda yuzey yok (ya da henuz oraya inmedi): Depth'e in
                 newZ[i] = fl
         W2 = W.copy()
