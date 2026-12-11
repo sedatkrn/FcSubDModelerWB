@@ -3,6 +3,10 @@
 LightWave / Blender-style **subdivision surface (SubD) modeling inside FreeCAD's 3D view** — and a
 **real B-rep solid** at the end that exports to STEP and works with Part / PartDesign.
 
+https://youtu.be/L_laTIPc9aY
+
+https://youtu.be/YMAfrksJtic
+
 ![SubD Modeler user interface](docs/ui_overview.png)
 
 You model a low-poly control cage with polygon tools (extrude, bevel, knife, loop cut...) and see the smooth
