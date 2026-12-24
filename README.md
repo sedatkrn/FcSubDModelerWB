@@ -146,6 +146,7 @@ or improve the quality of the B-rep are very welcome.
 **CAD side**
 - The cage is saved in the document (`SubD` object), auto-saved every 20 s
 - Parametric B-rep solid (`SubD to solid`), STEP export, booleans, PartDesign
+- **Surface**: an open cage (a shaped Plane, a tube without caps) becomes a parametric Part surface without thickness; a regular quad grid gives one single exact B-spline face
 - Shows both the cage size and the real surface size
 - **Rail Pipe / Rail Groove** (the buttons now come with the [Pimp My PartDesign](https://github.com/sedatkrn/partdesign_addins)
   add-in; documents that already use them keep working here): the exact B-rep counterpart of Rail bridge as a step in a

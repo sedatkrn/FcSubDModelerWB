@@ -67,6 +67,9 @@ def T(text):
 
 
 TR = {
+    'Surface': 'Yüzey',
+    'Surface: %s (%d faces)': 'Yüzey: %s (%d yüz)',
+    'Add the smooth surface without thickness to the document as a Part surface (one single face for a regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid': 'Pürüzsüz yüzeyi kalınlıksız olarak belgeye Part yüzeyi diye ekler (Düzlem gibi düzenli ızgaralarda tek parça yüz), örn. Part Ofset, Kalınlık ya da bir katıyı kesmek için',
     'tab:Create': 'Oluştur',
     'tab:Modify': 'Değiştir',
     'Create': 'Oluştur',
@@ -729,6 +732,9 @@ TR = {
 }
 
 JA = {
+    'Surface': 'サーフェス',
+    'Surface: %s (%d faces)': 'サーフェス：%s（%d 面）',
+    'Add the smooth surface without thickness to the document as a Part surface (one single face for a regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid': '滑らかな曲面を厚みなしの Part サーフェスとしてドキュメントに追加します（平面のような規則的な格子は単一の面になります）。Part のオフセット、厚み、ソリッドの切断などに使えます',
     'tab:Create': '作成',
     'tab:Modify': '変更',
     'Create': '作成',
@@ -1370,6 +1376,9 @@ JA = {
 }
 
 ES = {
+    'Surface': 'Superficie',
+    'Surface: %s (%d faces)': 'Superficie: %s (%d caras)',
+    'Add the smooth surface without thickness to the document as a Part surface (one single face for a regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid': 'Añade al documento la superficie suave sin espesor como superficie de Part (una sola cara si es una cuadrícula regular como Plano), por ejemplo para Desfase, Espesor o cortar un sólido',
     'tab:Create': 'Crear',
     'tab:Modify': 'Modificar',
     'Create': 'Crear',
@@ -2011,6 +2020,9 @@ ES = {
 }
 
 RU = {
+    'Surface': 'Поверхность',
+    'Surface: %s (%d faces)': 'Поверхность: %s (%d граней)',
+    'Add the smooth surface without thickness to the document as a Part surface (one single face for a regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid': 'Добавляет в документ гладкую поверхность без толщины как поверхность Part (одна грань для регулярной сетки, например плоскости), например для смещения, толщины или разрезания тела',
     'tab:Create': 'Создать',
     'tab:Modify': 'Изменить',
     'Create': 'Создать',
@@ -2652,6 +2664,9 @@ RU = {
 }
 
 DE = {
+    'Surface': 'Fläche',
+    'Surface: %s (%d faces)': 'Fläche: %s (%d Flächen)',
+    'Add the smooth surface without thickness to the document as a Part surface (one single face for a regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid': 'Fügt die glatte Fläche ohne Dicke als Part-Fläche in das Dokument ein (eine einzige Fläche bei regelmäßigem Gitter wie Ebene), z. B. für Versatz, Dicke oder zum Schneiden eines Volumenkörpers',
     'tab:Create': 'Erstellen',
     'tab:Modify': 'Ändern',
     'Create': 'Erstellen',
@@ -3293,6 +3308,9 @@ DE = {
 }
 
 SR = {
+    'Surface': 'Površina',
+    'Surface: %s (%d faces)': 'Površina: %s (%d površina)',
+    'Add the smooth surface without thickness to the document as a Part surface (one single face for a regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid': 'Dodaje glatku površinu bez debljine u dokument kao Part površinu (jedna površina za pravilnu mrežu kao što je Ravan), npr. za pomeraj, debljinu ili sečenje čvrstog tela',
     'tab:Create': 'Napravi',
     'tab:Modify': 'Izmeni',
     'Create': 'Napravi',

@@ -2694,6 +2694,146 @@ def subd_solid(cage, k=3, tol=1e-3, rules=RULES, continuity="G0", refine=2):
     return shell
 
 
+# ---------- Acik kafesten FreeCAD yuzeyi (kalinliksiz) ----------
+# Kafesin bir parcasi duzenli n x m dortgen izgaraysa (Plane, kapaksiz boru, torus...) Catmull-Clark limit yuzeyi
+# TEK bir bikubik B-spline'dir: acik kenarda disa yansitilan nokta (2 P0 - P1) Catmull-Clark'in acik kenar ve
+# "Edge and corner" kose kuraliyla ayni sonucu verir. Boylece yuzey yaklasiksiz tek yuz olur. Izgara olmayan
+# parcalar (kirpilmis, ucgenli, ic kenari keskin, 3 / 5+ yuzlu noktali) subd_solid gibi yamalardan dikilir.
+
+def cage_parts(cage):
+    """Kafesin birbirine nokta ile bagli parcalari: yuz indeksi listeleri."""
+    root = list(range(len(cage.V)))
+
+    def find(a):
+        while root[a] != a:
+            root[a] = root[root[a]]
+            a = root[a]
+        return a
+    for f in cage.F:
+        for v in f[1:]:
+            root[find(v)] = find(f[0])
+    out = {}
+    for i, f in enumerate(cage.F):
+        out.setdefault(find(f[0]), []).append(i)
+    return list(out.values())
+
+
+def grid_net(F, C=None, rules=RULES):
+    """F yuzleri tek bir duzenli dortgen izgaraysa (nokta indeksleri [i][j], i yonu kapali mi, j yonu kapali mi),
+    degilse None. Kapali yonde ilk sira sonda tekrarlanmaz."""
+    F = [[int(v) for v in f] for f in F]
+    if not F or any(len(f) != 4 or len(set(f)) != 4 for f in F):
+        return None
+    he = {}
+    for fi, f in enumerate(F):
+        for i in range(4):
+            e = (f[i], f[(i + 1) % 4])
+            if e in he:                                    # ters bakan komsu / ikiden cok yuzlu kenar
+                return None
+            he[e] = fi
+    if any(s > 0 and (a, b) in he and (b, a) in he for (a, b), s in ((tuple(e), s) for e, s in (C or {}).items())):
+        return None                                        # ic keskin kenar (acik kenarda etkisi yok)
+
+    # hucre [a, b, c, d]: a -> b i yonu, a -> d j yonu; komsu ayni yonlenmeyle doner
+    def step(q, side):
+        a, b, c, d = q
+        key, k = {"i+": ((c, b), 3), "i-": ((a, d), 1), "j+": ((d, c), 0), "j-": ((b, a), 2)}[side]
+        fi = he.get(key)
+        if fi is None:
+            return None
+        g = _rot(F[fi], key[0])                            # g[0] = key[0] yeni hucrede k. kosedir
+        return tuple(g[(m - k) % 4] for m in range(4))
+
+    def walk(q, side):
+        """q'dan side yonunde hucreler (q dahil) ve basa donuyor mu."""
+        row = [q]
+        while len(row) <= len(F):
+            n = step(row[-1], side)
+            if n is None or n == q:
+                return row, n is not None
+            row.append(n)
+        return None, False                                 # basa donmeyen dongu: izgara degil
+
+    q = tuple(F[0])
+    for back in ("i-", "j-"):                              # acik yonde ilk hucreye git
+        row, loop = walk(q, back)
+        if row is None:
+            return None
+        if not loop:
+            q = row[-1]
+    col, pj = walk(q, "j+")
+    if col is None:
+        return None
+    cells, pi, n = [], None, None
+    for c in col:
+        row, loop = walk(c, "i+")
+        if row is None or (n is not None and (len(row) != n or loop != pi)):
+            return None
+        if not loop and step(c, "i-") is not None:
+            return None
+        n, pi = len(row), loop
+        cells.append(row)
+    m = len(cells)
+    if n * m != len(F) or (pi and n < 3) or (pj and m < 3):
+        return None
+    N = [[None] * (m + (not pj)) for _ in range(n + (not pi))]
+    for j, row in enumerate(cells):
+        for i, cell in enumerate(row):
+            for (di, dj), v in zip(((0, 0), (1, 0), (1, 1), (0, 1)), cell):
+                a, b = (i + di) % len(N), (j + dj) % len(N[0])
+                if N[a][b] is None:
+                    N[a][b] = v
+                elif N[a][b] != v:                         # burulmus halka gibi
+                    return None
+    flat = [v for r in N for v in r]
+    if len(set(flat)) != len(flat):
+        return None
+    if not pi and not pj and rules[0] != BOUNDARY_RULES[0]:
+        return None                                        # "Edge only": yuvarlanan kose tek B-spline degil
+    return N, pi, pj
+
+
+def _end_poles(P):
+    """Acik yon (1. eksen): n + 1 kafes noktasi -> uclari sabit (clamped) n + 3 kubik B-spline kutbu, birebir."""
+    return np.concatenate([P[:1], (2 * P[:1] + P[1:2]) / 3, P[1:-1], (P[-2:-1] + 2 * P[-1:]) / 3, P[-1:]])
+
+
+def grid_face(V, net):
+    """grid_net sonucundan tek B-spline yuz."""
+    import Part
+    N, pi, pj = net
+    P = np.asarray(V, float)[np.array(N)]
+    par = []
+    for ax, closed in ((0, pi), (1, pj)):
+        n = P.shape[ax] - (not closed)
+        if not closed:
+            P = np.swapaxes(_end_poles(np.swapaxes(P, 0, ax)), 0, ax)
+        par.append(([1] * (n + 1) if closed else [4] + [1] * (n - 1) + [4], [float(x) for x in range(n + 1)]))
+    s = Part.BSplineSurface()
+    s.buildFromPolesMultsKnots([[App.Vector(*p) for p in row] for row in P.tolist()], par[0][0], par[1][0],
+                               par[0][1], par[1][1], bool(pi), bool(pj), 3, 3)
+    return s.toShape()
+
+
+def subd_surface(cage, single=True, k=3, tol=1e-3, rules=RULES):
+    """Kafesin puruzsuz yuzeyi, kalinliksiz: izgara parcalar tek yuz, otekiler kabuk (G1: G2 acik kenarda yuz
+    sayisini cok artirir); birden cok parca Compound."""
+    import Part
+    out = []
+    for part in cage_parts(cage):
+        F = [cage.F[i] for i in part]
+        net = grid_net(F, cage.C, rules) if single else None
+        if net is not None:
+            out.append(grid_face(cage.V, net))
+            continue
+        used = sorted({v for f in F for v in f})
+        new = {v: i for i, v in enumerate(used)}
+        C = {_edge(*(new[v] for v in e)): s for e, s in cage.C.items() if all(v in new for v in e)}
+        sh = subd_solid(Cage(cage.V[used], [[new[v] for v in f] for f in F], C), k, tol, rules, "G1")
+        out += sh.Shells or [sh]
+    return out[0] if len(out) == 1 else Part.Compound(out)
+
+
 def _solid_props(obj, continuity=None):
     """Kati nesnesinin Continuity / Refine ozellikleri (eski katilarda yok: onlar G0 olarak kalir)."""
     if "Continuity" not in obj.PropertiesList:
@@ -2863,6 +3003,49 @@ def make_cage_solid(subd_obj):
     return o
 
 
+class SubDSurface:
+    """SubD nesnesinden parametrik, kalinliksiz yuzey (Part Face / Shell): kafes degisince yeniden hesaplanir."""
+
+    def __init__(self, obj, source):
+        obj.addProperty("App::PropertyLink", "Source", "SubD", "Source SubD object").Source = source
+        obj.addProperty("App::PropertyBool", "SingleFace", "SubD",
+                        "Regular quad grids become one exact B-spline face; off = one face per patch").SingleFace = True
+        obj.Proxy = self
+
+    def execute(self, obj):
+        if is_subd(obj.Source):
+            rules = obj_rules(obj.Source)
+            key = (cage_key(obj.Source), obj.SingleFace, rules)
+            if getattr(self, "_key", None) != key or obj.Shape.isNull():
+                cage = cage_from_obj(obj.Source)
+                if not cage.F:
+                    return
+                obj.Shape = subd_surface(cage, bool(obj.SingleFace), rules=rules)
+                self._key = key
+            if not obj.Placement.isSame(obj.Source.Placement, 1e-12):
+                obj.Placement = obj.Source.Placement
+
+    def dumps(self):
+        return None
+
+    def loads(self, state):
+        return None
+
+
+def make_surface(subd_obj):
+    doc = subd_obj.Document
+    o = doc.addObject("Part::FeaturePython", subd_obj.Name + "_Surface")
+    SubDSurface(o, subd_obj)
+    if App.GuiUp:
+        o.ViewObject.Proxy = 0
+    doc.recompute()
+    return o
+
+
+def is_surface(o):
+    return "SingleFace" in getattr(o, "PropertiesList", []) and "Source" in o.PropertiesList
+
+
 def repair_proxies(doc):
     """Python baglantisi (Proxy) kopmus SubD nesnelerini ve katilarini onarir, yeniden hesaplar. Belge acilirken
     FreeCAD modulu ice aktaramazsa (or. FreeCAD 26.3 'module not permitted': Mod klasoru disindaki eklenti)
@@ -2871,7 +3054,8 @@ def repair_proxies(doc):
     for o in (doc.Objects if doc is not None else []):
         props = getattr(o, "PropertiesList", [])
         cls = (SubDObject if "CageFaces" in props else SubDSolid if "Samples" in props and "Source" in props
-               else SubDCageSolid if "PlanarTolerance" in props and "Source" in props else None)
+               else SubDCageSolid if "PlanarTolerance" in props and "Source" in props
+               else SubDSurface if is_surface(o) else None)
         if cls is None or type(getattr(o, "Proxy", None)).__name__ == cls.__name__:
             continue
         o.Proxy = cls.__new__(cls)                         # __init__ ozellik ekler; onlar zaten var
@@ -5457,7 +5641,7 @@ class SubDSession:
         _tree_mark(self.obj)
         self.hidden = []
         if self.obj is not None:
-            for o in [self.obj] + [o for o in self.obj.InList if "Samples" in o.PropertiesList]:
+            for o in [self.obj] + [o for o in self.obj.InList if "Samples" in o.PropertiesList or is_surface(o)]:
                 if o.ViewObject.Visibility:
                     o.ViewObject.Visibility = False
                     self.hidden.append(o)
@@ -5481,7 +5665,8 @@ class SubDSession:
         """Object modunda secili SubD nesneleri (FreeCAD secimi; secili kati -> kaynagi)."""
         out = []
         for o in Gui.Selection.getSelection():
-            if not is_subd(o) and "Samples" in getattr(o, "PropertiesList", []) and is_subd(o.Source):
+            if (not is_subd(o) and ("Samples" in getattr(o, "PropertiesList", []) or is_surface(o))
+                    and is_subd(o.Source)):
                 o = o.Source
             if is_subd(o) and o not in out:
                 out.append(o)
@@ -5824,6 +6009,41 @@ class SubDSession:
         self.refresh()
         return cs
 
+    def object_surfaces(self):
+        """Object modunda: secili her SubD nesnesinden kalinliksiz yuzey olustur (varsa guncelle)."""
+        objs = self.selected_objects()
+        if not objs:
+            return
+        doc = objs[0].Document
+        doc.openTransaction("SubD surface")
+        for o in objs:
+            if not any(is_surface(x) for x in o.InList):
+                make_surface(o)
+        doc.recompute()
+        doc.commitTransaction()
+        self._surface_info(next(x for x in objs[-1].InList if is_surface(x)))
+        self.refresh()
+
+    def make_surface(self):
+        """Edit modunda: kafesi kaydeder ve kalinliksiz yuzey (Face / Shell) olarak belgeye ekler."""
+        if not self.cage.F:
+            return
+        obj = self.save(full=False)
+        sf = next((o for o in obj.InList if is_surface(o)), None)
+        if sf is None:
+            obj.Document.openTransaction("SubD surface")
+            sf = make_surface(obj)
+            obj.Document.commitTransaction()
+        else:
+            sf.touch()
+            sf.recompute()
+        self._surface_info(sf)
+        self.refresh()
+        return sf
+
+    def _surface_info(self, sf):
+        self.info = T("Surface: %s (%d faces)") % (sf.Label, len(sf.Shape.Faces))
+
     def object_delete(self):
         objs = self.selected_objects()
         if not objs:
@@ -5837,7 +6057,8 @@ class SubDSession:
         doc = objs[0].Document
         doc.openTransaction("SubD delete")
         for o in objs:
-            for s in [x for x in o.InList if "Samples" in x.PropertiesList or "PlanarTolerance" in x.PropertiesList]:
+            for s in [x for x in o.InList if "Samples" in x.PropertiesList or "PlanarTolerance" in x.PropertiesList
+                      or is_surface(x)]:
                 doc.removeObject(s.Name)
             if o is self.obj:
                 self.obj = None
@@ -5861,7 +6082,8 @@ class SubDSession:
         if not info:
             return None
         o = App.ActiveDocument.getObject(info.get("Object", ""))
-        if o is not None and not is_subd(o) and "Samples" in o.PropertiesList and is_subd(o.Source):
+        if (o is not None and not is_subd(o) and ("Samples" in o.PropertiesList or is_surface(o))
+                and is_subd(o.Source)):
             o = o.Source
         return o if is_subd(o) else None
 
@@ -11260,7 +11482,8 @@ class SubDSession:
                 A += Pw[E[:, 0]].tolist()
                 B += Pw[E[:, 1]].tolist()
                 continue
-            if "Samples" in o.PropertiesList or not hasattr(o, "Shape") or o.TypeId.startswith("App::"):
+            if ("Samples" in o.PropertiesList or is_surface(o) or not hasattr(o, "Shape")
+                    or o.TypeId.startswith("App::")):
                 continue                                   # Origin eksenleri, gruplar, SubD'den turetilenler
             try:
                 sh = Part.getShape(o)
@@ -13284,7 +13507,7 @@ class SubDSession:
         import Part
         pts, A, B = [], [], []
         for o in App.ActiveDocument.Objects:
-            if (is_subd(o) or "Samples" in o.PropertiesList or not hasattr(o, "Shape")
+            if (is_subd(o) or "Samples" in o.PropertiesList or is_surface(o) or not hasattr(o, "Shape")
                     or o.TypeId.startswith("App::")):              # Origin eksen / duzlemleri, gruplar
                 continue
             try:
@@ -15083,6 +15306,8 @@ TOOL_TIPS = {
              "(default: XY plane)",
     "Cylinder": "Add a new cylinder object along Z",
     "Cage B-rep": "Add the control cage itself as a B-rep (flat faces, solid when closed) to the document, e.g. for jewellery or mechanical design",
+    "Surface": "Add the smooth surface without thickness to the document as a Part surface (one single face for a "
+               "regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid",
     "Sphere": "Add a sphere: classic (poles) or Topo sphere (all quads)",
     "Sphere>Sphere": "Classic sphere with poles on Z (triangle fans at the poles)",
     "Sphere>Topo sphere": "Cube-sphere made only of quads, no pole pinching",
@@ -16219,6 +16444,7 @@ class _Overlay(object):
         btn("Save", "F", s.save, mode="edit")
         btn("Solid (STEP)", "", lambda: s.object_solids() if obj() else s.make_solid())
         btn("Cage B-rep", "", lambda: s.object_cage_solids() if obj() else s.make_cage_solid())
+        btn("Surface", "", lambda: s.object_surfaces() if obj() else s.make_surface())
         btn("Close", "", lambda: _later(s.close))
         head("Primitives")
         btn("Box", "", s.add_box)

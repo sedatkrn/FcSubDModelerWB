@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **New: Surface** (Create > File > Surface). Adds the smooth surface of the cage to the document as a parametric Part
+  surface without thickness, for open single-skin shapes such as a shaped Plane. A regular quad grid (Plane, tube
+  without caps, torus) becomes **one single B-spline face** that matches the SubD surface exactly; anything else
+  (trimmed, triangles, creases inside, 3 / 5+ sided points) becomes a sewn shell of patches. It follows the cage when
+  you edit it.
+
 ## 0.9.0 (2026-12-04)
 
 - **New: Drape** (Modify > Transform > Drape). Click a mesh, Part or PartDesign object in the 3D view and the cage
