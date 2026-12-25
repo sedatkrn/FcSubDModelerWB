@@ -4300,6 +4300,30 @@ def is_subd(obj):
     return obj is not None and "CageFaces" in getattr(obj, "PropertiesList", [])
 
 
+def polygon_normals(V, F, S=None, on_surface=False):
+    """Cokgenlerin (merkezleri, birim normalleri); alani sifir olanlar atlanir. S: ayni kafesin bolunmus yuzey noktalari:
+    merkez yuzeyin altinda kaliyorsa (cukur yer) cizgi gorunsun diye normal boyunca yuzeye cikar. on_surface: cizgi
+    her zaman yuzeyden baslar (Object modu: kafes gorunmez)."""
+    if not F:
+        return np.zeros((0, 3)), np.zeros((0, 3))
+    B, N = np.zeros((len(F), 3)), np.zeros((len(F), 3))
+    sizes = np.array([len(f) for f in F])
+    for k in np.unique(sizes):
+        at = np.nonzero(sizes == k)[0]
+        P = V[np.array([F[i] for i in at], int)]
+        B[at] = P.mean(1)
+        P = P - B[at][:, None]                             # orijinden uzak kucuk cokgende yuvarlama hatasi olmasin
+        N[at] = np.cross(P, np.roll(P, -1, 1)).sum(1)
+    ln = np.linalg.norm(N, axis=1)
+    ok = ln > 1e-12
+    N[ok] /= ln[ok][:, None]
+    if S is not None and len(S) > len(V):                  # Catmull-Clark sirasi: noktalar, kenarlar, yuzler
+        E = len({(min(a, b), max(a, b)) for f in F for a, b in zip(f, f[1:] + f[:1])})
+        X = S[len(V) + E:len(V) + E + len(F)]
+        B = X.copy() if on_surface else B + np.maximum(((X - B) * N).sum(1), 0.0)[:, None] * N
+    return B[ok], N[ok]
+
+
 def _target_triangles(obj):
     """Drape hedefinin ucgen agi, belge (dunya) uzayinda: (Nx3 nokta, Tx3 int indeks) ya da kullanilamazsa None.
     Mesh::Feature: obj.Mesh.Topology (noktalar Placement'i zaten icerir). Part / PartDesign:
@@ -4469,6 +4493,8 @@ def _graphics_view(view):
     return gv
 
 
+NORMAL_PX = 24.0                       # cokgen normali cizgisinin ekrandaki boyu (Options > Gizmo)
+NORMAL_COLOR = (1.0, 0.92, 0.25)       # LightWave'deki gibi sari, kesikli
 HANDLE_COLOR = (1.0, 0.80, 0.10)       # Extrude mesafe / Bevel Shift tutamaci
 HANDLE_INSET_COLOR = (0.15, 0.85, 0.95) # Bevel Inset tutamaci
 HANDLE_PX = 45                         # tutamac ucunun degerin otesinde kalan ekran boyu (piksel)
@@ -4588,7 +4614,7 @@ def _twist_weight(t, mode):
 # subd_modeler.set_user_key("twist", "Shift+T")   (bos metin atamayi kaldirir). Atama FreeCAD parametresinde
 # (Key_twist / Key_array) saklanir ve acik modelleyicide hemen gecerlidir; dugme yazisi sonraki acilista gorunur.
 # Atanan tus, ayni tusu kullanan yerlesik kisayolun onune gecer.
-USER_KEYS = ("array", "twist", "dim")
+USER_KEYS = ("array", "twist", "dim", "normals")
 USER_KEY_DEFAULT = {"dim": "U"}       # Distance: U (set_user_key("dim", "") ile kaldirilir, baska tus atanabilir)
 
 
@@ -5541,6 +5567,12 @@ class SubDSession:
         self.sel_order_key = None   # sel_order'in gecerli oldugu (nokta, yuz) sayisi: numaralar degisince silinir
         self.sym = False     # X=0 duzlemine gore simetri
         self.ghost = False   # hayalet modu: arkadakiler gorunur / secilebilir
+        self.show_normals = _param().GetBool("ShowNormals", False)   # cokgen normalleri (kesikli cizgiler)
+        self.normal_px = min(max(_param().GetFloat("NormalSize", NORMAL_PX), 5.0), 200.0)   # ekrandaki boylari (px)
+        self._nrm = None                                   # cizilen normaller: dunya koordinatinda (merkezler, yonler)
+        self._nrm_len = 0.0                                # cizili boy (mm); yakinlastirinca yenilenir
+        self._nrm_cache = {}                               # Object modu: nesne adi -> (anahtar, yerel merkezler, yonler)
+        self._nrm_sig = None                               # Object modu: gorunurluk / yer degisti mi
         self.lasso = _param().GetString("SelShape", "box") == "lasso"   # surukleme: kutu ya da kement secimi
         self.snap = False    # serbest tasimada Part / PartDesign ve kafesin kendi kose / kenarlarina yakalama
         self.zebra = False   # zebra seritleri (yuzey surekliligi analizi)
@@ -5645,6 +5677,7 @@ class SubDSession:
         self.timer = QtCore.QTimer()      # yakinlastirinca gizmo ekranda ayni boyda kalsin
         self.timer.timeout.connect(self.gizmo.update_scale)
         self.timer.timeout.connect(self._ghost_tick)
+        self.timer.timeout.connect(self._normals_tick)
         self.timer.start(50)
         self.autosave = QtCore.QTimer()   # degisiklikler belgeye duzenli yazilsin (FreeCAD kapanirsa kaybolmasin)
         self.autosave.timeout.connect(self._autosave)
@@ -6486,6 +6519,13 @@ class SubDSession:
         self.h_switch.addChild(h_ann)
         self.h_switch.whichChild = -1
         self.root.addChild(self.h_switch)
+        self.n_coord, self.n_lines = coin.SoCoordinate3(), coin.SoLineSet()   # cokgen normalleri (dunya koordinati)
+        self.n_switch = coin.SoSwitch()
+        n_sep = draw(NORMAL_COLOR, 1.5, self.n_coord, self.n_lines)
+        n_sep.getChild(2).linePattern = 0xF0F0             # kesikli
+        self.n_switch.addChild(n_sep)
+        self.n_switch.whichChild = -1
+        self.root.addChild(self.n_switch)
         self.root.addChild(self.gizmo.root)
         self.parent = _scene_parent(self.view)
         self.parent.addChild(self.root)
@@ -6827,7 +6867,9 @@ class SubDSession:
     def _gizmo_group(self):
         """Gizmo boyu (ekranda piksel): Move / Rotate / Stretch gizmolarinin hepsi; kaydedilir."""
         g = QtWidgets.QGroupBox(T("Gizmo"))
-        row = QtWidgets.QHBoxLayout(g)
+        col = QtWidgets.QVBoxLayout(g)
+        row = QtWidgets.QHBoxLayout()
+        col.addLayout(row)
         row.addWidget(QtWidgets.QLabel(T("Size")))
         self.gizmo_box = QtWidgets.QSpinBox()
         self.gizmo_box.setRange(30, 400)
@@ -6841,7 +6883,99 @@ class SubDSession:
         b.clicked.connect(lambda checked=False: self.gizmo_box.setValue(int(GIZMO_PX)))
         row.addWidget(b)
         row.addStretch()
+        row = QtWidgets.QHBoxLayout()                      # cokgen normalleri: goster + boy
+        col.addLayout(row)
+        self.normals_check = QtWidgets.QCheckBox(T("Normals"))
+        self.normals_check.setToolTip(_tool_tip("Normals"))
+        self.normals_check.setChecked(self.show_normals)
+        self.normals_check.clicked.connect(lambda on=False: self.show_normals != bool(on) and self.normals())
+        row.addWidget(self.normals_check)
+        self.normal_box = QtWidgets.QSpinBox()
+        self.normal_box.setRange(5, 200)
+        self.normal_box.setSingleStep(5)
+        self.normal_box.setSuffix(" px")
+        self.normal_box.setValue(int(round(self.normal_px)))
+        self.normal_box.setToolTip(T("Length of the polygon normals on screen (default %d px)") % NORMAL_PX)
+        self.normal_box.valueChanged.connect(self.set_normal_size)
+        row.addWidget(self.normal_box)
+        b = QtWidgets.QPushButton(T("Default"))
+        b.clicked.connect(lambda checked=False: self.normal_box.setValue(int(NORMAL_PX)))
+        row.addWidget(b)
+        row.addStretch()
         return g
+
+    def set_normal_size(self, px):
+        self.normal_px = float(px)
+        _param().SetFloat("NormalSize", float(px))
+        self._nrm_len = 0.0
+        self._normals_place()
+
+    def normals(self):
+        """Ust cubuktaki dugme: cokgen normallerini goster / gizle (secim hatirlanir)."""
+        self.show_normals = not self.show_normals
+        _param().SetBool("ShowNormals", self.show_normals)
+        self.normals_check.setChecked(self.show_normals)
+        self._normals_draw()
+        if self.overlay is not None:
+            self.overlay.sync()
+
+    def _normals_draw(self):
+        """Normalleri yeniden hesapla: Edit modunda duzenlenen kafes, Object modunda gorunen SubD nesneleri."""
+        self._nrm = None
+        if self.show_normals and self.mode != "object":
+            S = self._smooth[0] if self.smooth and self.cage.F and getattr(self, "_smooth", None) else None
+            B, N = polygon_normals(self.cage.V, [list(f) for f in self.cage.F], S)
+            self._nrm = self.l2w(B), self.l2w_dir(N)
+        elif self.show_normals:
+            out, cache = [], {}
+            self._nrm_sig = self._normals_sig()
+            for o in self.subd_objects():
+                if not o.ViewObject.Visibility:
+                    continue
+                key = cage_key(o)
+                hit = self._nrm_cache.get(o.Name)
+                if hit is None or hit[0] != key:
+                    c = cage_from_obj(o)
+                    S = subdivide(c.V, c.F, max(1, min(o.Levels, 2)), c.C, obj_rules(o))[0] if c.F else None
+                    hit = (key,) + polygon_normals(c.V, [list(f) for f in c.F], S, True)
+                cache[o.Name] = hit
+                R = np.array(o.Placement.Rotation.toMatrix().A).reshape(4, 4)[:3, :3]
+                out.append((hit[1] @ R.T + np.array(tuple(o.Placement.Base)), hit[2] @ R.T))
+            self._nrm_cache = cache
+            if out:
+                self._nrm = np.concatenate([a for a, _ in out]), np.concatenate([b for _, b in out])
+        self._nrm_len = 0.0
+        self._normals_place()
+
+    def _normals_sig(self):
+        return [(o.Name, tuple(o.Placement.Matrix.A)) for o in self.subd_objects() if o.ViewObject.Visibility]
+
+    def _normals_place(self):
+        """Cizgileri gecerli yakinlastirmaya gore kur: ekranda hep normal_px boyunda."""
+        if self._nrm is None or not len(self._nrm[0]):
+            if self.n_switch.whichChild.getValue() != -1:
+                self.n_switch.whichChild = -1
+            return
+        B, N = self._nrm
+        vv, W, H = _vv(self.view)
+        c = (B.min(0) + B.max(0)) / 2
+        size = vv.getWorldToScreenScale(coin.SbVec3f(*c.tolist()), self.normal_px / float(H))
+        if not size > 0 or abs(size - self._nrm_len) <= 0.02 * self._nrm_len:
+            return
+        self._nrm_len = size
+        _set_coords(self.n_coord, np.stack([B, B + N * size], 1).reshape(-1, 3))
+        self.n_lines.numVertices.setValues(0, len(B), [2] * len(B))
+        self.n_lines.numVertices.setNum(len(B))
+        self.n_switch.whichChild = 0
+
+    def _normals_tick(self):
+        """Zamanlayicidan: yakinlastirma, Object modunda agactan gizleme / tasima."""
+        if not self.show_normals or self.suspended:
+            return
+        if self.mode == "object" and not self.drag and self._normals_sig() != self._nrm_sig:
+            self._normals_draw()
+        else:
+            self._normals_place()
 
     def set_gizmo_size(self, px):
         self.gizmo.px = float(px)
@@ -7075,6 +7209,7 @@ class SubDSession:
             if not (self.drag and fast):               # surukleme sirasinda gizmo nesneyle birlikte tasinir
                 c = self.objects_center()
                 self.gizmo.place(App.Vector(*c) if c is not None else None)
+            self._normals_draw()
             self._dim_tick()
             if self.overlay is not None:
                 self.overlay.sync()
@@ -7119,6 +7254,7 @@ class SubDSession:
         verts = self.selected_verts() if not self.grab and self.armed != "magnet" and not self.suspended else []
         hs = self._handles_draw()                          # Extrude / Bevel tutamaclari varken tasima gizmosu gizli
         self.gizmo.place(App.Vector(*self.l2w(V[verts].mean(0))) if verts and not hs else None)
+        self._normals_draw()
         self._rail_draw()
         self._update_measure(fast)
         self._dim_tick()
@@ -15359,6 +15495,8 @@ TOOL_TIPS = {
              "(default: XY plane)",
     "Cylinder": "Add a new cylinder object along Z",
     "Cage B-rep": "Add the control cage itself as a B-rep (flat faces, solid when closed) to the document, e.g. for jewellery or mechanical design",
+    "Normals": "Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer "
+               "side (length: Options > Gizmo)",
     "Surface": "Add the smooth surface without thickness to the document as a Part surface",
     "Surface>Quad faces": "One face per cage polygon: clean quad edge lines, every quad can be selected",
     "Surface>Single face": "One single face for a regular grid such as Plane, e.g. for Part Offset or cutting a solid",
@@ -16272,6 +16410,16 @@ def _mode_icon(kind):
     p = QtGui.QPainter(pm)
     p.setRenderHint(QtGui.QPainter.Antialiasing)
     P = QtCore.QPointF
+    if kind == "normals":                                  # yatik cokgen, ortasindan kesikli normal
+        p.setPen(QtGui.QPen(QtGui.QColor("#a8a8a8"), 1.2))
+        p.drawPolygon(QtGui.QPolygonF([P(1.5, 14), P(8, 9.5), P(18.5, 12.5), P(12, 18)]))
+        pen = QtGui.QPen(QtGui.QColor("#f5c518"), 1.8)
+        pen.setDashPattern([2.2, 1.2])
+        p.setPen(pen)
+        p.drawLine(P(10, 13.5), P(10, 1.5))
+        p.end()
+        _mode_icons[kind] = QtGui.QIcon(pm)
+        return _mode_icons[kind]
     front = [P(2.5, 7.5), P(12.5, 7.5), P(12.5, 17.5), P(2.5, 17.5)]
     back = [P(q.x() + 5, q.y() - 5) for q in front]
     hi = QtGui.QColor("#f5c518")
@@ -16649,6 +16797,16 @@ class _Overlay(object):
         _min_width(gb, 28)
         tog("PG List", "", s.pg_list_toggle, lambda: s.pg_list is not None and s.pg_list.isVisible(),
             gb).setToolTip(_tool_tip("PG List"))
+        row.addSpacing(8)
+        nb = QtWidgets.QPushButton()                       # cokgen normalleri: goster / gizle (iki modda da)
+        nb.setFocusPolicy(QtCore.Qt.NoFocus)
+        nb.setIcon(_mode_icon("normals"))
+        nb.setIconSize(QtCore.QSize(20, 20))
+        nb.setFixedSize(28, 24)
+        _min_width(nb, 28)
+        tog("Normals", "", s.normals, lambda: s.show_normals, nb)
+        if user_key("normals"):
+            nb.setToolTip("%s (%s)" % (_tool_tip("Normals"), user_key("normals")))
         row.addSpacing(10)
         self.sel_label = QtWidgets.QLabel()
         self.sel_label.setMinimumWidth(52)
