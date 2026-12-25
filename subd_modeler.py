@@ -2815,21 +2815,68 @@ def grid_face(V, net):
     return s.toShape()
 
 
+def _shell(faces, tol=1e-4):
+    import Part
+    sh = Part.makeShell(faces)
+    if len(faces) > 1:
+        sh.sewShape(tol)
+    return sh
+
+
+def grid_quads(V, net):
+    """grid_net sonucundan her kafes dortgenine bir birebir Bezier yuz (4 x 4 kutup), dikilmis kabuk."""
+    import Part
+    N, pi, pj = net
+    P = np.asarray(V, float)[np.array(N)]
+    for ax, closed in ((0, pi), (1, pj)):                  # disa bir sira: kapali yonde sarar, acikta yansitir
+        P = np.swapaxes(P, 0, ax)
+        P = np.concatenate([P[-1:], P, P[:2]] if closed else [2 * P[:1] - P[1:2], P, 2 * P[-1:] - P[-2:-1]])
+        P = np.swapaxes(P, 0, ax)
+    nets = np.array([P[i:i + 4, j:j + 4] for j in range(P.shape[1] - 3) for i in range(P.shape[0] - 3)])
+    faces = []
+    for B in np.einsum("ia,mabc,jb->mijc", _BSP2BEZ, nets, _BSP2BEZ):
+        f = Part.BSplineSurface()
+        f.buildFromPolesMultsKnots([[App.Vector(*p) for p in row] for row in B.tolist()],
+                                   [4, 4], [4, 4], [0.0, 1.0], [0.0, 1.0], False, False, 3, 3)
+        faces.append(f.toShape())
+    return _shell(faces)
+
+
+def cage_quads(cage, k=4, rules=RULES):
+    """Tamamen dortgen (ama duzenli izgara olmayan) kafes: her dortgene bir yuz, limit yuzeyi noktalarindan. Komsu
+    yuzler ortak kenarda ayni noktalari kullandigi icin kenarlar cakisir."""
+    import Part
+    F = np.array(cage.F, int)
+    G = _fit_grids(np.asarray(cage.V, float), F, dict(cage.C), np.arange(len(F)), k, rules)
+    Ainv, knots, mults = _cubic_interp(G.shape[1])
+    faces = []
+    for P in np.einsum("ia,mabc,jb->mijc", Ainv, G, Ainv):
+        f = Part.BSplineSurface()
+        f.buildFromPolesMultsKnots([[App.Vector(*p) for p in row] for row in P.tolist()],
+                                   mults, mults, knots, knots, False, False, 3, 3)
+        faces.append(f.toShape())
+    return _shell(faces)
+
+
 def subd_surface(cage, single=True, k=3, tol=1e-3, rules=RULES):
-    """Kafesin puruzsuz yuzeyi, kalinliksiz: izgara parcalar tek yuz, otekiler kabuk (G1: G2 acik kenarda yuz
-    sayisini cok artirir); birden cok parca Compound."""
+    """Kafesin puruzsuz yuzeyi, kalinliksiz. single: duzenli izgara parcalar tek yuz; degilse kafesin her
+    dortgeni bir yuz. Dortgen olmayan cokgenli parcalar yama kabugu (G1). Birden cok parca: Compound."""
     import Part
     out = []
     for part in cage_parts(cage):
         F = [cage.F[i] for i in part]
-        net = grid_net(F, cage.C, rules) if single else None
+        net = grid_net(F, cage.C, rules)
         if net is not None:
-            out.append(grid_face(cage.V, net))
+            out.append(grid_face(cage.V, net) if single else grid_quads(cage.V, net))
             continue
         used = sorted({v for f in F for v in f})
         new = {v: i for i, v in enumerate(used)}
         C = {_edge(*(new[v] for v in e)): s for e, s in cage.C.items() if all(v in new for v in e)}
-        sh = subd_solid(Cage(cage.V[used], [[new[v] for v in f] for f in F], C), k, tol, rules, "G1")
+        sub = Cage(cage.V[used], [[new[v] for v in f] for f in F], C)
+        if all(len(f) == 4 for f in F):
+            sh = cage_quads(sub, rules=rules)
+        else:
+            sh = subd_solid(sub, k, tol, rules, "G1")
         out += sh.Shells or [sh]
     return out[0] if len(out) == 1 else Part.Compound(out)
 
@@ -3006,10 +3053,11 @@ def make_cage_solid(subd_obj):
 class SubDSurface:
     """SubD nesnesinden parametrik, kalinliksiz yuzey (Part Face / Shell): kafes degisince yeniden hesaplanir."""
 
-    def __init__(self, obj, source):
+    def __init__(self, obj, source, single=False):
         obj.addProperty("App::PropertyLink", "Source", "SubD", "Source SubD object").Source = source
         obj.addProperty("App::PropertyBool", "SingleFace", "SubD",
-                        "Regular quad grids become one exact B-spline face; off = one face per patch").SingleFace = True
+                        "On: a regular quad grid becomes one single B-spline face; off: one face per cage quad"
+                        ).SingleFace = bool(single)
         obj.Proxy = self
 
     def execute(self, obj):
@@ -3032,10 +3080,10 @@ class SubDSurface:
         return None
 
 
-def make_surface(subd_obj):
+def make_surface(subd_obj, single=False):
     doc = subd_obj.Document
     o = doc.addObject("Part::FeaturePython", subd_obj.Name + "_Surface")
-    SubDSurface(o, subd_obj)
+    SubDSurface(o, subd_obj, single)
     if App.GuiUp:
         o.ViewObject.Proxy = 0
     doc.recompute()
@@ -6009,7 +6057,7 @@ class SubDSession:
         self.refresh()
         return cs
 
-    def object_surfaces(self):
+    def object_surfaces(self, single=False):
         """Object modunda: secili her SubD nesnesinden kalinliksiz yuzey olustur (varsa guncelle)."""
         objs = self.selected_objects()
         if not objs:
@@ -6017,14 +6065,17 @@ class SubDSession:
         doc = objs[0].Document
         doc.openTransaction("SubD surface")
         for o in objs:
-            if not any(is_surface(x) for x in o.InList):
-                make_surface(o)
+            sf = next((x for x in o.InList if is_surface(x)), None)
+            if sf is None:
+                make_surface(o, single)
+            elif sf.SingleFace != single:
+                sf.SingleFace = single
         doc.recompute()
         doc.commitTransaction()
         self._surface_info(next(x for x in objs[-1].InList if is_surface(x)))
         self.refresh()
 
-    def make_surface(self):
+    def make_surface(self, single=False):
         """Edit modunda: kafesi kaydeder ve kalinliksiz yuzey (Face / Shell) olarak belgeye ekler."""
         if not self.cage.F:
             return
@@ -6032,9 +6083,11 @@ class SubDSession:
         sf = next((o for o in obj.InList if is_surface(o)), None)
         if sf is None:
             obj.Document.openTransaction("SubD surface")
-            sf = make_surface(obj)
+            sf = make_surface(obj, single)
             obj.Document.commitTransaction()
         else:
+            if sf.SingleFace != single:
+                sf.SingleFace = single
             sf.touch()
             sf.recompute()
         self._surface_info(sf)
@@ -15306,8 +15359,9 @@ TOOL_TIPS = {
              "(default: XY plane)",
     "Cylinder": "Add a new cylinder object along Z",
     "Cage B-rep": "Add the control cage itself as a B-rep (flat faces, solid when closed) to the document, e.g. for jewellery or mechanical design",
-    "Surface": "Add the smooth surface without thickness to the document as a Part surface (one single face for a "
-               "regular grid such as Plane), e.g. for Part Offset, Thickness or cutting a solid",
+    "Surface": "Add the smooth surface without thickness to the document as a Part surface",
+    "Surface>Quad faces": "One face per cage polygon: clean quad edge lines, every quad can be selected",
+    "Surface>Single face": "One single face for a regular grid such as Plane, e.g. for Part Offset or cutting a solid",
     "Sphere": "Add a sphere: classic (poles) or Topo sphere (all quads)",
     "Sphere>Sphere": "Classic sphere with poles on Z (triangle fans at the poles)",
     "Sphere>Topo sphere": "Cube-sphere made only of quads, no pole pinching",
@@ -16444,7 +16498,8 @@ class _Overlay(object):
         btn("Save", "F", s.save, mode="edit")
         btn("Solid (STEP)", "", lambda: s.object_solids() if obj() else s.make_solid())
         btn("Cage B-rep", "", lambda: s.object_cage_solids() if obj() else s.make_cage_solid())
-        btn("Surface", "", lambda: s.object_surfaces() if obj() else s.make_surface())
+        surf = lambda single: s.object_surfaces(single) if obj() else s.make_surface(single)
+        menu_btn("Surface", [("Quad faces", lambda: surf(False)), ("Single face", lambda: surf(True))])
         btn("Close", "", lambda: _later(s.close))
         head("Primitives")
         btn("Box", "", s.add_box)
