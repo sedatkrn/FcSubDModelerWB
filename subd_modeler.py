@@ -37,6 +37,7 @@ from PySide import QtCore, QtGui, QtWidgets
 
 from subd_i18n import T
 import subd_i18n
+import subd_gems
 
 
 # ---------- Catmull-Clark (numpy, vektorize) ----------
@@ -4710,6 +4711,7 @@ _last_cyl = {"Diameter": 100.0, "Height": 100.0, "Segments": 16.0, "Height Segme
 _last_sph = {"Diameter": 100.0, "Segments": 16.0, "Rings": 8.0}                              # Sphere paneli
 _last_tsph = {"Diameter": 100.0, "Segments": 4.0}                                            # Topo sphere paneli
 _last_tor = {"Major diameter": 100.0, "Minor diameter": 30.0, "Major segments": 16.0, "Minor segments": 8.0}   # Torus
+_last_gem = {"Width": 6.5}              # Gem paneli: son en (mm); oranlar kesimin kendi varsayilanindan gelir
 _clipboard = None                       # kopyalanan cokgenler (Cage, dunya koordinati); bkz. copy_faces
 PLANE_EDGE = 0.2        # duzlem normali ile bakis arasindaki |cos| bundan kucukse kare yandan gorunuyor sayilir
 
@@ -5962,6 +5964,55 @@ class SubDSession:
         _last_tor.update(v)
         return Cage.torus(v["Major diameter"], v["Minor diameter"], int(v["Major segments"]), int(v["Minor segments"]))
 
+    def add_gem(self, cut):
+        """Create > Gem: YENI bir SubD nesnesi, degerli tas kesimi (subd_gems.CUTS). Panelde en / boy, oranlar ve
+        acilar; alttaki simgeler ayni enle baska kesime gecer. Butun kenarlar keskindir: yuzler duz kalir."""
+        if self.drag or self.grab:
+            return
+        if self.mode != "object":
+            self.enter_object_mode()
+        vals = self._gem_defaults(cut, _last_gem["Width"])
+        self._new_cage_object("SubD gem", self._gem_cage(vals, cut))
+        self.obj.Label = T(cut)
+        self.last_op = self.new_op("gem", vals, cut=cut)
+        self.op = None
+        self._gem_info(cut)
+        if len(self.obj.Document.Objects) == 1:            # tas kucuk (mm): bos belgede ekrana sigdir
+            self.view.fitAll()
+        self.refresh()
+
+    def _gem_defaults(self, cut, width):
+        v = dict(subd_gems.CUTS[cut][1])
+        return dict(Width=width, Length=width * v.pop("Ratio"), **v)
+
+    def _gem_cage(self, v, cut):
+        v["Width"], v["Length"] = (max(float(v[n]), 0.01) for n in ("Width", "Length"))
+        if v["Length"] < v["Width"] and subd_gems.CUTS[cut][0] in ("step", "point"):
+            v["Length"] = v["Width"]                       # basamakli kesimde boy enden kisa olmaz (duzlemler cakisir)
+        V, F, fixed = subd_gems.build(cut, v["Width"], v["Length"], v)
+        v.update(fixed)                                    # sinirlanan degerler panelde gorunsun
+        _last_gem["Width"] = v["Width"]
+        c = Cage(V, F)
+        c.C = {e: CREASE_HARD for e in c.face_edges()}
+        return c
+
+    def _gem_info(self, cut):
+        c = self.cage
+        n = sum(abs(c.normal(i)[2]) > 1e-6 for i in range(len(c.F)))   # kusak yuzleri sayilmaz
+        self.info = T("%s: %d facets, about %.2f ct as diamond") % (T(cut), n, subd_gems.carat(c.V, c.F))
+
+    def gem_switch(self, cut):
+        """Panelin simgeleri: ayni en ile baska kesime gec (oranlar o kesimin varsayilani)."""
+        op = self.last_op
+        if op is None or op["kind"] != "gem" or self.drag or self.grab:
+            return
+        old = op["args"]["cut"]
+        op["args"]["cut"] = cut
+        op["values"] = self._gem_defaults(cut, op["values"]["Width"])
+        if _alive(self.obj) and self.obj.Label.startswith(T(old)):
+            self.obj.Label = T(cut)
+        self._reapply(op)
+
     def _box_cage(self, v):
         """Box degerlerini sinirla (olcu > 0, segment 1-64) ve kafesi kur; degerler sonraki kutular icin hatirlanir."""
         for n in self.BOX_SIZE:
@@ -6484,9 +6535,11 @@ class SubDSession:
         geo.addChild(points((1.0, 0.45, 0.0), 10, self.selp_coord, self.selp_set))
 
         self.crease_lines = coin.SoIndexedLineSet()
+        crease = lines((0.85, 0.20, 0.85), 3.0, self.crease_lines)
+        self.crease_style = crease.getChild(2)
         for n in (self.s_switch, self.c_switch,
                   lines((0.10, 0.15, 0.35), 1.5, self.c_lines),
-                  lines((0.85, 0.20, 0.85), 3.0, self.crease_lines),
+                  crease,
                   lines((1.0, 0.45, 0.0), 3.0, self.sel_lines)):
             geo.addChild(n)
         # Rail bridge kilavuzlari: egri borunun icinden gecer, ustte cizilir (SoAnnotation). Soluk: duzenlenmeyen
@@ -7234,6 +7287,8 @@ class SubDSession:
         _set_index(self.c_faces, _poly_index(F))
         _set_index(self.c_lines, _poly_index([list(e) for e in self.cage.edges()]))
         _set_index(self.crease_lines, _poly_index([list(e) for e in self.cage.C]))
+        # degerli tas gibi butun kenarlari keskin, sik kafeste kalin mor cizgiler yuzleri kapatmasin
+        self.crease_style.lineWidth = 1.2 if len(F) > 6 and len(self.cage.C) >= len(self.cage.face_edges()) else 3.0
         sel = [F[i] for i in sorted(self.sel) if i < len(F)] if self.mode == "face" else []
         _set_index(self.sel_faces, _poly_index(sel))
         self._group_faces(fast)
@@ -7488,6 +7543,10 @@ class SubDSession:
         elif k == "torus":
             self.cage = self._tor_cage(v)
             self.sel, self.sel_v, self.sel_e = set(), set(), set()
+        elif k == "gem":
+            self.cage = self._gem_cage(v, a["cut"])
+            self.sel, self.sel_v, self.sel_e = set(), set(), set()
+            self._gem_info(a["cut"])
         elif k == "move":
             self.apply_move(self.move_state(a["verts"]), self.w2l_dir(np.array([v["X"], v["Y"], v["Z"]])))
         elif k == "rotate":
@@ -7698,6 +7757,12 @@ class SubDSession:
                         self.drag is None
                 return T("Sphere"), [mm("Diameter"), ("Segments", v["Segments"], "", 0, r("Segments")),
                                      ("Rings", v["Rings"], "", 0, r("Rings"))], self.drag is None
+            if k == "gem":
+                lim = subd_gems.LIMITS
+                return T(a["cut"]), [mm("Width"), mm("Length")] + \
+                    [(n, v[n], lim[n][3], 2, r(n), (lim[n][2],) + lim[n][:2]) for n in subd_gems.fields(a["cut"])], \
+                    self.drag is None, [], None, \
+                    [(c, lambda c=c: self.gem_switch(c), _gem_icon(c)) for c in subd_gems.CUTS]
             if k == "torus":
                 return T("Torus"), [mm("Major diameter"), mm("Minor diameter"),
                                     ("Major segments", v["Major segments"], "", 0, r("Major segments")),
@@ -15517,6 +15582,8 @@ TOOL_TIPS = {
     "Sphere": "Add a sphere: classic (poles) or Topo sphere (all quads)",
     "Sphere>Sphere": "Classic sphere with poles on Z (triangle fans at the poles)",
     "Sphere>Topo sphere": "Cube-sphere made only of quads, no pole pinching",
+    "Gem": "Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and "
+           "angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet",
     "Torus": "Add a torus around Z; ring / tube diameters and segments in the panel",
     "Cylinder>Cylinder": "Cylinder with triangle-fan caps",
     "Cylinder>Topo cylinder": "Cylinder with all-quad caps (segments are a multiple of 4)",
@@ -16271,7 +16338,10 @@ class _ToolPanel(QtWidgets.QFrame):
                 b.setIconSize(QtCore.QSize(20, 20))
                 b.setFixedSize(28, 28)
                 b.setToolTip(T(n))
-                if row is None:
+                if row is None or row.count() >= 6:        # panele 6 simge sigar: fazlasi alt satira
+                    if row is not None:
+                        row.addStretch()
+                        self.btn_lay.addLayout(row, 100 + self.btn_lay.rowCount(), 0, 1, 2)
                     row = QtWidgets.QHBoxLayout()
                     row.setSpacing(3)
             else:
@@ -16289,7 +16359,7 @@ class _ToolPanel(QtWidgets.QFrame):
             b.show()
         if row is not None:
             row.addStretch()
-            self.btn_lay.addLayout(row, (k + 1) // 2, 0, 1, 2)
+            self.btn_lay.addLayout(row, max((k + 1) // 2, self.btn_lay.rowCount()), 0, 1, 2)
         self.btn_key = tuple(names)
         self.btn_bar.setVisible(bool(names))
 
@@ -16412,6 +16482,30 @@ def _pd_icon(kind):
         ball(P(15, 5), grn)
     p.end()
     return QtGui.QIcon(pm)
+
+
+def _gem_icon(cut):
+    """Tas kesimi simgesi: ustten gorunus (tabla ve tac yuzleri), kesimin kendi geometrisinden cizilir."""
+    if "gem:" + cut in _mode_icons:
+        return _mode_icons["gem:" + cut]
+    V, F, _ = subd_gems.build(cut, 1.0, subd_gems.CUTS[cut][1]["Ratio"], {})
+    c = Cage(V, F)
+    k = 18.0 / float(np.ptp(V[:, 0]))
+    pm = QtGui.QPixmap(60, 60)                             # 3x cizilir: ince cizgiler keskin
+    pm.setDevicePixelRatio(3.0)
+    pm.fill(QtCore.Qt.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing)
+    p.setPen(QtGui.QPen(QtGui.QColor("#1d3a5c"), 0.8))
+    for i, f in enumerate(F):
+        n = c.normal(i)
+        if n[2] > 1e-6:
+            g = min(max(0.35 + 0.5 * float(n @ (-0.45, 0.55, 0.70)), 0.0), 1.0)
+            p.setBrush(QtGui.QColor(int(60 + 90 * g), int(100 + 110 * g), int(150 + 100 * g)))
+            p.drawPolygon(QtGui.QPolygonF([QtCore.QPointF(10 + V[v][0] * k, 10 - V[v][1] * k) for v in f]))
+    p.end()
+    _mode_icons["gem:" + cut] = QtGui.QIcon(pm)
+    return _mode_icons["gem:" + cut]
 
 
 def _mode_icon(kind):
@@ -16640,8 +16734,10 @@ class _Overlay(object):
             m = QtWidgets.QMenu(b)
             m.setStyleSheet(MENU_CSS)
             m.setToolTipsVisible(True)
-            for label, fn in items:
+            for label, fn, *icon in items:
                 a = m.addAction(T(label))
+                if icon:
+                    a.setIcon(icon[0])
                 a.setToolTip(_tool_tip(text + ">" + label))
                 a.triggered.connect(lambda checked=False, fn=fn: (fn(), self.sync(), self.refocus()))
             b.clicked.connect(lambda checked=False: m.popup(b.mapToGlobal(QtCore.QPoint(b.width() + 2, 0))))
@@ -16669,6 +16765,7 @@ class _Overlay(object):
         menu_btn("Cylinder", [("Cylinder", lambda: s.add_cylinder()), ("Topo cylinder", lambda: s.add_cylinder(True))])
         menu_btn("Sphere", [("Sphere", lambda: s.add_sphere()), ("Topo sphere", lambda: s.add_sphere(True))])
         btn("Torus", "", s.add_torus)
+        menu_btn("Gem", [(c, lambda c=c: s.add_gem(c), _gem_icon(c)) for c in subd_gems.CUTS])
         head("From geometry")
         menu_btn("From face", [("Face", s.from_face), ("Edge", s.from_edges),   # FreeCAD'de secili Part /
                                ("Point", s.from_points)])                     # PartDesign elemanlarindan
