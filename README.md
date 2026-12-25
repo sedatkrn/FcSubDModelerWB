@@ -116,6 +116,11 @@ or improve the quality of the B-rep are very welcome.
   European, Round brilliant, Oval brilliant and Emerald cut, with size, proportions and angles in the panel and an
   estimated carat weight. Export with **Cage B-rep** (one flat face per facet).
   ![The nine gemstone cuts](docs/gem_cuts.png)
+- **Matcap** (bottom bar): surface looks for the smooth preview in Edit mode: Clay, Plastic, Black plastic, Ceramic, Metal,
+  Gold, Rose gold, Silver and Red wax
+  ![Matcaps: Gold, Rose gold, Silver, Red wax](docs/matcaps_jewellery.png)
+- **Align** (two small buttons in the bottom bar): lines up the selected points, polygons or edges horizontally / vertically
+  on screen; a single polygon or edge is flattened at its own center of gravity
 - **Polygon normals** (small button in the top bar): a short dashed line from the middle of each polygon along its normal,
   as in LightWave, to spot flipped polygons. The length on screen is in Options > Gizmo.
 - **Shortcuts for Array, Twist and Normals**: none by default; assign one with
@@ -301,3 +306,11 @@ güncellenir.
 kabuk olur. FreeCAD'in tel kafes çizim stilinde görünen düzensiz üçgenler yalnız ekran çizimidir; temiz çizgiler için çizim
 stilini *As Is*, nesnenin *Display Mode* değerini *Wireframe* yapın. Kalınlık vermek için *Part > 3B Ofset* ve
 *Fill offset* kullanılır.
+
+**Değerli taş** (**Oluştur > Temel cisimler**): nokta, masa, eski tek, Mazarin, Peruzzi, eski Avrupa, yuvarlak brilliant, oval
+brilliant ve zümrüt kesim; ölçü, oran ve açılar panelde, yaklaşık karat değeriyle. Her taş yüzü tek yüz olan bir katı için
+**Kafes B-rep** kullanılır. **Matcap** menüsünde takı için Altın, Rose gold, Gümüş ve Kırmızı balmumu görünümleri vardır.
+
+**Normaller** (üst çubuktaki küçük düğme): her çokgenin ortasından normal yönünde kısa kesikli bir çizgi gösterir; ters dönmüş
+çokgenler kolayca bulunur. Boyu Options > Gizmo bölümündedir. **Hizala** (alt çubuktaki iki küçük düğme) tek çokgeni ya da
+kenarı kendi ağırlık merkezinde düzler.
