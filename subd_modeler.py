@@ -6765,8 +6765,7 @@ class SubDSession:
                 it |= g
             groups.append(it)
         if len(groups) < 2:
-            self.info = T("Align: select two or more separate polygons or edges")
-            self.refresh()
+            self._align_flatten(axis, msg, groups)
             return
         centers = [self.l2w(self.cage.V[sorted(g)]).mean(0)[axis] for g in groups]
         first = self._first_selected(self.sel if self.mode == "face" else self.sel_e)
@@ -6781,6 +6780,58 @@ class SubDSession:
             d = np.zeros(3)
             d[axis] = val - c
             self.apply_move(self.move_state(sorted(g)), self.w2l_dir(d))
+        self.info = msg
+        self.refresh()
+
+    def _align_flatten(self, axis, msg, groups):
+        """Tek parca secim (bir poligon ya da birbirine degenler, bir kenar / kenar zinciri): noktalari dunya ekseninde
+        ayni degere getirir; deger parcanin agirlik merkezi (poligonlarda alana, kenarlarda boya gore). Poligonu
+        cizgiye (kenari noktaya) cokertecek yonde bir sey yapmaz."""
+        if not groups:
+            self.info = T("Align: select polygons or edges")
+            self.refresh()
+            return
+        verts = sorted(groups[0])
+        if self._locked_block(verts):
+            return
+        W = self.l2w(self.cage.V)
+
+        def measure(P):
+            """(agirlik merkezi, buyukluk): poligonun alani ya da kenarin boyu."""
+            if len(P) == 2:
+                return P.mean(0), float(np.linalg.norm(P[1] - P[0]))
+            c = P.mean(0)
+            Q = np.roll(P, -1, 0)
+            n = np.cross(P - c, Q - c)
+            tot = n.sum(0)
+            a = float(np.linalg.norm(tot))
+            if a < 1e-12:
+                return c, 0.0
+            w = n @ (tot / a)                              # isaretli: icbukey cokgende de dogru
+            return ((P + Q + c) / 3 * w[:, None]).sum(0) / w.sum(), a / 2
+        cs, ws, thin = [], [], False
+        for it in ([list(self.cage.F[fi]) for fi in self.sel] if self.mode == "face" else [list(e) for e in self.sel_e]):
+            P = W[it]
+            c, a = measure(P)
+            flat = P.copy()
+            flat[:, axis] = 0.0
+            thin |= a > 0 and measure(flat)[1] < 0.02 * a
+            cs.append(c)
+            ws.append(a)
+        if thin:
+            self.info = T("Align: this direction would collapse the selection; use the other align button")
+            self.refresh()
+            return
+        c = np.average(cs, axis=0, weights=ws) if sum(ws) > 0 else W[verts].mean(0)
+        if np.ptp(W[verts, axis]) < 1e-9:
+            self.info = msg                                # zaten hizada
+            self.refresh()
+            return
+        k = np.ones(3)
+        k[axis] = 0.0
+        self.push()
+        self.last_op = None
+        self.apply_scale(self.move_state(verts), self.w2l(c), k)
         self.info = msg
         self.refresh()
 
@@ -16967,9 +17018,11 @@ class _Overlay(object):
         mc.clicked.connect(lambda checked=False: mm.popup(mc.mapToGlobal(QtCore.QPoint(0, -mm.sizeHint().height() - 2))))
         row.addWidget(mc)
         for vertical, tip in ((False, "Align horizontally: selected points (polygons, edges: their centers) get the "
-                                      "height of the first clicked one on screen"),
+                                      "height of the first clicked one on screen; a single polygon / edge is "
+                                      "flattened at its own center"),
                               (True, "Align vertically: selected points (polygons, edges: their centers) line up "
-                                     "with the first clicked one on screen")):
+                                     "with the first clicked one on screen; a single polygon / edge is flattened "
+                                     "at its own center")):
             b = QtWidgets.QPushButton()                    # kucuk kare simgeli dugme (Options'taki ile ayni is)
             b.setFocusPolicy(QtCore.Qt.NoFocus)
             b.setIcon(s._align_icon(vertical))
