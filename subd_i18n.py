@@ -67,6 +67,7 @@ def T(text):
 
 
 TR = {
+    'Gold': 'Altın',
     'Normals': 'Normaller',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Çokgen normallerini göster / gizle: her çokgenin ortasından dış yüzü yönünde kısa kesikli bir çizgi (boyu: Options > Gizmo)',
     'Length of the polygon normals on screen (default %d px)': 'Çokgen normallerinin ekrandaki boyu (varsayılan %d px)',
@@ -741,6 +742,7 @@ TR = {
 }
 
 JA = {
+    'Gold': 'ゴールド',
     'Normals': '法線',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'ポリゴンの法線を表示／非表示：各ポリゴンの中心から表側へ伸びる短い破線（長さ：Options > ギズモ）',
     'Length of the polygon normals on screen (default %d px)': '画面上のポリゴン法線の長さ（デフォルト %d px）',
@@ -1414,6 +1416,7 @@ JA = {
 }
 
 ES = {
+    'Gold': 'Oro',
     'Normals': 'Normales',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Muestra / oculta las normales de los polígonos: una línea discontinua corta desde el centro de cada polígono, por su cara exterior (longitud: Options > Gizmo)',
     'Length of the polygon normals on screen (default %d px)': 'Longitud de las normales de los polígonos en pantalla (predeterminado %d px)',
@@ -2087,6 +2090,7 @@ ES = {
 }
 
 RU = {
+    'Gold': 'Золото',
     'Normals': 'Нормали',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Показать / скрыть нормали полигонов: короткая пунктирная линия из центра каждого полигона с его внешней стороны (длина: Options > Манипулятор)',
     'Length of the polygon normals on screen (default %d px)': 'Длина нормалей полигонов на экране (по умолчанию %d px)',
@@ -2760,6 +2764,7 @@ RU = {
 }
 
 DE = {
+    'Gold': 'Gold',
     'Normals': 'Normalen',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Polygonnormalen ein- / ausblenden: eine kurze gestrichelte Linie aus der Mitte jedes Polygons auf seiner Außenseite (Länge: Options > Gizmo)',
     'Length of the polygon normals on screen (default %d px)': 'Länge der Polygonnormalen auf dem Bildschirm (Standard %d px)',
@@ -3433,6 +3438,7 @@ DE = {
 }
 
 SR = {
+    'Gold': 'Zlato',
     'Normals': 'Normale',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Prikaži / sakrij normale poligona: kratka isprekidana linija iz sredine svakog poligona, sa njegove spoljne strane (dužina: Options > Gizmo)',
     'Length of the polygon normals on screen (default %d px)': 'Dužina normala poligona na ekranu (podrazumevano %d px)',

@@ -4729,13 +4729,17 @@ def _zebra_texture():
 
 # Matcap: yuzey normaline gore boyanmis "isikli kure" dokusu (kure ortam haritasi). Isik, parlama ve kenar kararmasi
 # (sahte AO) dokunun icinde: sahne isiklarindan bagimsiz ve cok hizli. Ayar: taban rengi, ortam, ana / dolgu isigi,
-# parlama (guc, siddet), kenar kararmasi, kenar parlamasi; "env": taban yerine stüdyo yansimasi (metal).
+# parlama (guc, siddet), kenar kararmasi, kenar parlamasi; "env": taban yerine stüdyo yansimasi (metal). Renkli metal:
+# "tint" koyu yerlerde rengi doyurur (altinin golgesi gri degil koyu turuncu), "gain" yansima parlakligi, "hi" parlama rengi,
+# "bands" ek isik bantlari.
 MATCAPS = {
     "Clay": dict(base=(0.80, 0.74, 0.68), amb=0.30, key=0.72, fill=0.16, spec=(14.0, 0.06), ao=0.55, rim=0.04),
     "Plastic": dict(base=(0.62, 0.66, 0.72), amb=0.24, key=0.74, fill=0.18, spec=(70.0, 0.55), ao=0.45, rim=0.22),
     "Black plastic": dict(base=(0.14, 0.14, 0.15), amb=0.40, key=1.10, fill=0.50, spec=(40.0, 0.60), ao=0.40, rim=0.45),
     "Ceramic": dict(base=(0.93, 0.92, 0.89), amb=0.34, key=0.60, fill=0.14, spec=(180.0, 0.90), ao=0.35, rim=0.30),
     "Metal": dict(base=(0.80, 0.81, 0.84), amb=0.0, key=0.0, fill=0.0, spec=(120.0, 0.50), ao=0.30, rim=0.0, env=True),
+    "Gold": dict(base=(1.0, 0.77, 0.34), amb=0.0, key=0.0, fill=0.0, spec=(90.0, 0.55), ao=0.30, rim=0.0, env=True,
+                 tint=0.9, gain=1.12, bands=True, hi=(1.0, 0.93, 0.72)),
 }
 
 
@@ -4757,12 +4761,16 @@ def _matcap_image(name, size=256):
         ground = 0.10 + 0.25 * np.clip(-ry - 0.15, 0, 1)
         t = np.clip((ry + 0.04) / 0.08, 0, 1)
         env = ground + t * t * (3 - 2 * t) * (sky - ground) + 0.30 * np.exp(-(ry / 0.05) ** 2)
-        rgb = env[..., None] * base
+        if c.get("bands"):                                 # kuyumcu isigi: aydinlik zemin yansimasi, tavanda koyu ara
+            band = lambda at, w: np.exp(-((ry - at) / w) ** 2)
+            env = env + 0.34 * band(-0.62, 0.30) + 0.16 * band(0.92, 0.16) - 0.26 * band(0.36, 0.17)
+        env = env * c.get("gain", 1.0)
+        rgb = env[..., None] * base ** (1 + c.get("tint", 0.0) * np.clip(1 - env, 0, 1))[..., None]
     else:
         dif = c["amb"] + c["key"] * np.maximum(n @ key, 0) + c["fill"] * np.maximum(n @ fill, 0)
         rgb = dif[..., None] * base
     p, k = c["spec"]
-    rgb = rgb + (k * np.maximum(n @ half, 0) ** p)[..., None]
+    rgb = rgb + (k * np.maximum(n @ half, 0) ** p)[..., None] * np.array(c.get("hi", (1.0, 1.0, 1.0)))
     rgb = rgb + (c["rim"] * (1 - n[..., 2]) ** 4 * np.clip(y * 0.5 + 0.5, 0, 1))[..., None]
     t = np.clip(n[..., 2] / 0.55, 0, 1)                    # kenara dogru karar: sahte AO
     rgb = rgb * (1 - c["ao"] * (1 - t * t * (3 - 2 * t)))[..., None]
