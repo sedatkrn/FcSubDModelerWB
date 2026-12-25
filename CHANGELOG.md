@@ -7,6 +7,10 @@
   cage quad, so the edges form the same clean quad net as the cage; **Single face** turns a regular quad grid (Plane,
   tube without caps, torus) into one single B-spline face. Both match the SubD surface exactly on regular grids. Cages
   with triangles or n-gons become a sewn shell of smaller patches. The surface follows the cage when you edit it.
+- **New: polygon normals**. A small button in the top bar shows / hides a short dashed line from the middle of each
+  polygon along its normal (as in LightWave), in Edit and Object mode, so flipped polygons are easy to spot. The length on
+  screen is set in Options > Gizmo and remembered. No default shortcut; `subd_modeler.set_user_key("normals", "Shift+N")`
+  assigns one.
 - Translations completed: Plane, Drape and the newer hints were still English in Japanese, Spanish, Russian, German and
   Serbian; the last missing Turkish texts are in too.
 - README: Surface section, language list, Turkish summary.

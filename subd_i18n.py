@@ -67,6 +67,9 @@ def T(text):
 
 
 TR = {
+    'Normals': 'Normaller',
+    'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Çokgen normallerini göster / gizle: her çokgenin ortasından dış yüzü yönünde kısa kesikli bir çizgi (boyu: Options > Gizmo)',
+    'Length of the polygon normals on screen (default %d px)': 'Çokgen normallerinin ekrandaki boyu (varsayılan %d px)',
     "Free moves snap to the vertices and edges of visible Part / PartDesign shapes and of the cage's own other (unmoved) points and edges": 'Serbest taşımalar görünür Part / PartDesign şekillerinin ve kafesin taşınmayan diğer noktalarının köşe ve kenarlarına yapışır',
     '  |  %d inner points merged / shortened (fine details, crossings)': '  |  %d iç nokta birleştirildi / kısaltıldı (ince ayrıntılar, kesişmeler)',
     'SubD group: datum removed': 'SubD grubu: datum kaldırıldı',
@@ -738,6 +741,9 @@ TR = {
 }
 
 JA = {
+    'Normals': '法線',
+    'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'ポリゴンの法線を表示／非表示：各ポリゴンの中心から表側へ伸びる短い破線（長さ：Options > ギズモ）',
+    'Length of the polygon normals on screen (default %d px)': '画面上のポリゴン法線の長さ（デフォルト %d px）',
     'Plane': '平面',
     'Add a flat grid; set length, width, segments and the plane (X / Y / Z normal) in the panel (default: XY plane)': '平らな格子を追加します。長さ、幅、分割数、平面（X / Y / Z 法線）はパネルで設定します（既定：XY 平面）',
     'Plane: size / segments / axis in the panel': '平面：サイズ／分割数／軸はパネルで設定',
@@ -1408,6 +1414,9 @@ JA = {
 }
 
 ES = {
+    'Normals': 'Normales',
+    'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Muestra / oculta las normales de los polígonos: una línea discontinua corta desde el centro de cada polígono, por su cara exterior (longitud: Options > Gizmo)',
+    'Length of the polygon normals on screen (default %d px)': 'Longitud de las normales de los polígonos en pantalla (predeterminado %d px)',
     'Plane': 'Plano',
     'Add a flat grid; set length, width, segments and the plane (X / Y / Z normal) in the panel (default: XY plane)': 'Añade una cuadrícula plana; ajusta largo, ancho, segmentos y el plano (normal X / Y / Z) en el panel (por defecto: plano XY)',
     'Plane: size / segments / axis in the panel': 'Plano: tamaño / segmentos / eje en el panel',
@@ -2078,6 +2087,9 @@ ES = {
 }
 
 RU = {
+    'Normals': 'Нормали',
+    'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Показать / скрыть нормали полигонов: короткая пунктирная линия из центра каждого полигона с его внешней стороны (длина: Options > Манипулятор)',
+    'Length of the polygon normals on screen (default %d px)': 'Длина нормалей полигонов на экране (по умолчанию %d px)',
     'Plane': 'Плоскость',
     'Add a flat grid; set length, width, segments and the plane (X / Y / Z normal) in the panel (default: XY plane)': 'Добавляет плоскую сетку; длина, ширина, сегменты и плоскость (нормаль X / Y / Z) задаются на панели (по умолчанию: плоскость XY)',
     'Plane: size / segments / axis in the panel': 'Плоскость: размер / сегменты / ось на панели',
@@ -2748,6 +2760,9 @@ RU = {
 }
 
 DE = {
+    'Normals': 'Normalen',
+    'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Polygonnormalen ein- / ausblenden: eine kurze gestrichelte Linie aus der Mitte jedes Polygons auf seiner Außenseite (Länge: Options > Gizmo)',
+    'Length of the polygon normals on screen (default %d px)': 'Länge der Polygonnormalen auf dem Bildschirm (Standard %d px)',
     'Plane': 'Ebene',
     'Add a flat grid; set length, width, segments and the plane (X / Y / Z normal) in the panel (default: XY plane)': 'Fügt ein flaches Gitter hinzu; Länge, Breite, Segmente und die Ebene (Normale X / Y / Z) im Panel einstellen (Standard: XY-Ebene)',
     'Plane: size / segments / axis in the panel': 'Ebene: Größe / Segmente / Achse im Panel',
@@ -3418,6 +3433,9 @@ DE = {
 }
 
 SR = {
+    'Normals': 'Normale',
+    'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Prikaži / sakrij normale poligona: kratka isprekidana linija iz sredine svakog poligona, sa njegove spoljne strane (dužina: Options > Gizmo)',
+    'Length of the polygon normals on screen (default %d px)': 'Dužina normala poligona na ekranu (podrazumevano %d px)',
     'Plane': 'Ravan',
     'Add a flat grid; set length, width, segments and the plane (X / Y / Z normal) in the panel (default: XY plane)': 'Dodaje ravnu mrežu; dužina, širina, segmenti i ravan (normala X / Y / Z) podešavaju se na panelu (podrazumevano: ravan XY)',
     'Plane: size / segments / axis in the panel': 'Ravan: veličina / segmenti / osa na panelu',
