@@ -112,6 +112,10 @@ or improve the quality of the B-rep are very welcome.
   points when they move and is deleted with the × next to its text; otherwise it is temporary.
   The **≡** button opens a list of the distances: names, target / tolerance, show / hide, delete, CSV export.
   ![Distance tool: fixed measurements in the view and the distances list, with the Move panel taking exact values](docs/distance_tool.png)
+- **Gem** (Create > Primitives): flat-faceted gemstones for jewellery: Point, Table, Old single, Mazarin, Peruzzi, Old
+  European, Round brilliant, Oval brilliant and Emerald cut, with size, proportions and angles in the panel and an
+  estimated carat weight. Export with **Cage B-rep** (one flat face per facet).
+  ![The nine gemstone cuts](docs/gem_cuts.png)
 - **Polygon normals** (small button in the top bar): a short dashed line from the middle of each polygon along its normal,
   as in LightWave, to spot flipped polygons. The length on screen is in Options > Gizmo.
 - **Shortcuts for Array, Twist and Normals**: none by default; assign one with
