@@ -13,7 +13,7 @@ You model a low-poly control cage with polygon tools (extrude, bevel, knife, loo
 Catmull-Clark surface live. Everything has exact numeric input, so it stays a CAD tool: after every operation a
 small panel in the viewport shows its values — type a number, press Enter, and the operation is redone with it.
 
-> **Status:** early version (0.4.1, see the [changelog](CHANGELOG.md)). It works and is fun to use, but expect
+> **Status:** early version (see the [changelog](CHANGELOG.md)). It works and is fun to use, but expect
 > rough edges. Feedback and bug reports are very welcome.
 
 ## Is the result a mesh or a B-rep?
@@ -29,8 +29,28 @@ mesh while you work). **Solid (STEP)** turns it into a parametric `Part` solid m
 
 ![B-rep solid made of B-spline patches](docs/step_solid.png)
 
-On a 95 mm test model the B-rep deviates at most ~0.02 mm from the subdivision surface. Evaluating the exact
-Catmull-Clark limit surface is on the roadmap.
+On a 95 mm test model the B-rep deviates at most ~0.02 mm from the subdivision surface with the fast G0 fit; the G1 / G2
+settings export regular patches exactly.
+
+### Open shapes: Surface
+
+A single-skin cage (a shaped **Plane**, a tube without caps, a cage with a hole) has no volume, so export it with
+**Create > File > Surface** instead. It adds a parametric `Part` surface without thickness that follows the cage:
+
+- **Quad faces**: one face per cage quad, so the edges form the same clean quad net as the cage and every quad can be
+  selected.
+- **Single face**: a regular quad grid (Plane, tube without caps, torus) becomes one single B-spline face, handy for
+  Part Offset or for cutting a solid. Other cages stay a shell of several faces.
+
+On regular grids both match the SubD surface exactly. A cage with triangles or n-gons (for example after
+*Drape > Trim to target*) becomes a sewn shell of smaller patches. Pressing the other option changes the existing surface
+instead of adding a second one.
+
+![Surface with quad faces: normal view and Wireframe display mode](docs/surface_quad_faces.png)
+
+**Tip:** the irregular triangles in FreeCAD's *Wireframe* draw style are only its display mesh, not the structure of the
+surface. For clean lines set the draw style to *As Is* and the object's *Display Mode* to *Wireframe*. To give the
+surface a thickness use *Part > 3D Offset* with *Fill offset*.
 
 ## Scope: what this workbench is, and what it is not
 
@@ -228,15 +248,17 @@ stays all-quad and the surface keeps flowing. For example, a cylinder going into
 
 ## Language
 
-The interface is English by default and **Turkish** is built in. The **EN / TR** button at the right end of the
-bottom bar switches it (the modeler reopens with the same model). The setting is stored in
-`Preferences/Mod/SubDModeler/Language` (`auto` follows FreeCAD's language).
+The interface is available in **English, Turkish, Japanese, Spanish, Russian, German and Serbian (Latin script)**.
+Choose one with the **Interface language** selector in the Options panel (N), or cycle through them with the language
+button in the bottom bar (the modeler reopens with the same model). The setting is stored in
+`Preferences/Mod/SubDModeler/Language` (`auto` follows FreeCAD's language). A few LightWave tool names (Extrude, Bevel,
+Inset, Crease, Stretch / Size) stay in English in every language.
 
 ![Turkish interface](docs/turkish_ui.png)
 
 ## Roadmap
 
-- Exact Catmull-Clark limit surface for the B-rep (Stam evaluation)
+- Exact Catmull-Clark limit surface around irregular points of the B-rep (Stam evaluation)
 - Edge slide, more selection tools (face strips, grow / shrink)
 - Export / import of the raw cage with creases (OBJ / USD) for Blender round-trips
 - Odd segment counts for all-quad edge-bevel corners
@@ -253,9 +275,22 @@ interface and documentation are in English.
 ### Türkçe
 
 FreeCAD için LightWave / Blender tarzı SubD (alt bölümlemeli yüzey) modelleyici: 3B görünümün içinde kafes
-modelleme ve sonunda STEP'e aktarılabilen gerçek bir B-rep katı. Arayüz dili alt çubuktaki **EN / TR**
-düğmesiyle Türkçeye çevrilebilir. Kurulum ve kullanım yukarıdaki İngilizce bölümle aynıdır.
+modelleme ve sonunda STEP'e aktarılabilen gerçek bir B-rep katı. Arayüz dili Options
+panelindeki **Interface language** seçicisinden ya da alt çubuktaki dil düğmesinden Türkçeye çevrilebilir. Kurulum ve kullanım yukarıdaki İngilizce bölümle aynıdır.
 
 **Kapsam:** basit, doğrudan (LightWave tarzı) bir modelleyici. İşlem geçmişi / parametrik ağaç ve Boolean aracı
 bilerek yoktur; şekilleri birleştirmek için Hole + Bridge kullanılır, parametrik işler için de **Solid (STEP)** ile
 katıya çevirip PartDesign'da devam edilir.
+
+**Açık yüzeyler (Yüzey):** şekil verilmiş bir Düzlem ya da kapaksız boru gibi tek katmanlı kafesler
+**Oluştur > Dosya > Yüzey** ile kalınlıksız, parametrik bir Part yüzeyi olarak belgeye eklenir; kafes değişince yüzey de
+güncellenir.
+
+- **Dörtgen yüzler:** kafesin her dörtgenine bir yüz; kenarlar kafesle aynı temiz dörtgen ağı oluşturur.
+- **Tek yüz:** düzenli ızgaralar (Düzlem, kapaksız boru, torus) tek parça B-spline yüz olur; Part Ofset ya da bir katıyı
+  kesmek için uygundur.
+
+Üçgen ya da çok kenarlı yüz içeren kafesler (ör. *Sarma > Hedefe göre kırp* sonrası) daha küçük yamalardan dikilmiş bir
+kabuk olur. FreeCAD'in tel kafes çizim stilinde görünen düzensiz üçgenler yalnız ekran çizimidir; temiz çizgiler için çizim
+stilini *As Is*, nesnenin *Display Mode* değerini *Wireframe* yapın. Kalınlık vermek için *Part > 3B Ofset* ve
+*Fill offset* kullanılır.

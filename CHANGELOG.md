@@ -7,6 +7,9 @@
   cage quad, so the edges form the same clean quad net as the cage; **Single face** turns a regular quad grid (Plane,
   tube without caps, torus) into one single B-spline face. Both match the SubD surface exactly on regular grids. Cages
   with triangles or n-gons become a sewn shell of smaller patches. The surface follows the cage when you edit it.
+- Translations completed: Plane, Drape and the newer hints were still English in Japanese, Spanish, Russian, German and
+  Serbian; the last missing Turkish texts are in too.
+- README: Surface section, language list, Turkish summary.
 
 ## 0.9.0 (2026-12-04)
 
