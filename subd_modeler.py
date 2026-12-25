@@ -4740,6 +4740,12 @@ MATCAPS = {
     "Metal": dict(base=(0.80, 0.81, 0.84), amb=0.0, key=0.0, fill=0.0, spec=(120.0, 0.50), ao=0.30, rim=0.0, env=True),
     "Gold": dict(base=(1.0, 0.77, 0.34), amb=0.0, key=0.0, fill=0.0, spec=(90.0, 0.55), ao=0.30, rim=0.0, env=True,
                  tint=0.9, gain=1.12, bands=True, hi=(1.0, 0.93, 0.72)),
+    "Rose gold": dict(base=(0.98, 0.68, 0.56), amb=0.0, key=0.0, fill=0.0, spec=(90.0, 0.50), ao=0.30, rim=0.0, env=True,
+                      tint=0.8, gain=1.10, bands=True, hi=(1.0, 0.90, 0.85)),
+    "Silver": dict(base=(0.90, 0.91, 0.93), amb=0.0, key=0.0, fill=0.0, spec=(140.0, 0.60), ao=0.30, rim=0.0, env=True,
+                   gain=0.86, bands=True),
+    "Red wax": dict(base=(0.52, 0.10, 0.08), amb=0.34, key=0.78, fill=0.24, spec=(26.0, 0.30), ao=0.45, rim=0.12,
+                    hi=(1.0, 0.82, 0.76)),
 }
 
 

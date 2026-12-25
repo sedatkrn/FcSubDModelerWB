@@ -11,7 +11,7 @@
   polygon along its normal (as in LightWave), in Edit and Object mode, so flipped polygons are easy to spot. The length on
   screen is set in Options > Gizmo and remembered. No default shortcut; `subd_modeler.set_user_key("normals", "Shift+N")`
   assigns one.
-- **New matcap: Gold** (bottom bar > Matcap), a polished gold look with warm shadows, handy for jewellery.
+- **New matcaps: Gold, Rose gold, Silver and Red wax** (bottom bar > Matcap), handy for jewellery and sculpting.
 - Translations completed: Plane, Drape and the newer hints were still English in Japanese, Spanish, Russian, German and
   Serbian; the last missing Turkish texts are in too.
 - README: Surface section, language list, Turkish summary.

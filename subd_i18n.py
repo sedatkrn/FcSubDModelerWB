@@ -67,6 +67,9 @@ def T(text):
 
 
 TR = {
+    'Rose gold': 'Rose gold',
+    'Silver': 'Gümüş',
+    'Red wax': 'Kırmızı balmumu',
     'Gold': 'Altın',
     'Normals': 'Normaller',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Çokgen normallerini göster / gizle: her çokgenin ortasından dış yüzü yönünde kısa kesikli bir çizgi (boyu: Options > Gizmo)',
@@ -742,6 +745,9 @@ TR = {
 }
 
 JA = {
+    'Rose gold': 'ローズゴールド',
+    'Silver': 'シルバー',
+    'Red wax': '赤ワックス',
     'Gold': 'ゴールド',
     'Normals': '法線',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'ポリゴンの法線を表示／非表示：各ポリゴンの中心から表側へ伸びる短い破線（長さ：Options > ギズモ）',
@@ -1416,6 +1422,9 @@ JA = {
 }
 
 ES = {
+    'Rose gold': 'Oro rosa',
+    'Silver': 'Plata',
+    'Red wax': 'Cera roja',
     'Gold': 'Oro',
     'Normals': 'Normales',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Muestra / oculta las normales de los polígonos: una línea discontinua corta desde el centro de cada polígono, por su cara exterior (longitud: Options > Gizmo)',
@@ -2090,6 +2099,9 @@ ES = {
 }
 
 RU = {
+    'Rose gold': 'Розовое золото',
+    'Silver': 'Серебро',
+    'Red wax': 'Красный воск',
     'Gold': 'Золото',
     'Normals': 'Нормали',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Показать / скрыть нормали полигонов: короткая пунктирная линия из центра каждого полигона с его внешней стороны (длина: Options > Манипулятор)',
@@ -2764,6 +2776,9 @@ RU = {
 }
 
 DE = {
+    'Rose gold': 'Roségold',
+    'Silver': 'Silber',
+    'Red wax': 'Rotes Wachs',
     'Gold': 'Gold',
     'Normals': 'Normalen',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Polygonnormalen ein- / ausblenden: eine kurze gestrichelte Linie aus der Mitte jedes Polygons auf seiner Außenseite (Länge: Options > Gizmo)',
@@ -3438,6 +3453,9 @@ DE = {
 }
 
 SR = {
+    'Rose gold': 'Ružičasto zlato',
+    'Silver': 'Srebro',
+    'Red wax': 'Crveni vosak',
     'Gold': 'Zlato',
     'Normals': 'Normale',
     'Show / hide the polygon normals: a short dashed line from the middle of each polygon, on its outer side (length: Options > Gizmo)': 'Prikaži / sakrij normale poligona: kratka isprekidana linija iz sredine svakog poligona, sa njegove spoljne strane (dužina: Options > Gizmo)',
