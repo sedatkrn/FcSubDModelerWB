@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-25)
 
 - **New: Surface** (Create > File > Surface). Adds the smooth surface of the cage to the document as a parametric Part
   surface without thickness, for open single-skin shapes such as a shaped Plane. **Quad faces** gives one face per
@@ -21,7 +21,7 @@
 - **New matcaps: Gold, Rose gold, Silver and Red wax** (bottom bar > Matcap), handy for jewellery and sculpting.
 - Translations completed: Plane, Drape and the newer hints were still English in Japanese, Spanish, Russian, German and
   Serbian; the last missing Turkish texts are in too.
-- README: Surface section, language list, Turkish summary.
+- README: Surface, Gem and matcap sections, language list, Turkish summary.
 
 ## 0.9.0 (2026-12-04)
 
