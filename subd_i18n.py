@@ -67,6 +67,8 @@ def T(text):
 
 
 TR = {
+    'Align: select polygons or edges': 'Hizala: poligon ya da kenar seçin',
+    'Align: this direction would collapse the selection; use the other align button': 'Hizala: bu yön seçimi ezip çizgiye çevirir; öteki hizalama düğmesini kullanın',
     'Gem': 'Değerli taş',
     'Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet': 'Düz yüzlü bir değerli taş ekler: tarihî elmas kesimleri, brilliant, oval ve zümrüt. Ölçü, oran ve açılar panelde; panelin simgeleri kesimi değiştirir. Her taş yüzü tek yüz olan bir katı için Kafes B-rep kullanın',
     '%s: %d facets, about %.2f ct as diamond': '%s: %d yüz, elmas olsa yaklaşık %.2f karat',
@@ -362,9 +364,8 @@ TR = {
     'Align horizontally: the selected points get the height of the first clicked one on screen': 'Yatay hizala: seçili noktalar ekranda ilk tıklanan noktanın yüksekliğine gelir',
     'Align vertically: the selected points line up with the first clicked one on screen': 'Dikey hizala: seçili noktalar ekranda ilk tıklanan noktanın altına / üstüne dizilir',
     'Align: select two or more points': 'Hizala: iki ya da daha fazla nokta seçin',
-    'Align: select two or more separate polygons or edges': 'Hizala: birbirinden ayrı iki ya da daha fazla poligon veya kenar seçin',
-    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen': 'Yatay hizala: seçili noktalar (poligon ve kenarlarda merkezleri) ekranda ilk tıklananın yüksekliğine gelir',
-    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen': 'Dikey hizala: seçili noktalar (poligon ve kenarlarda merkezleri) ekranda ilk tıklananın altına / üstüne dizilir',
+    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Yatay hizala: seçili noktalar (poligon ve kenarlarda merkezleri) ekranda ilk tıklananın yüksekliğine gelir; tek poligon / kenar kendi ağırlık merkezinde düzlenir',
+    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Dikey hizala: seçili noktalar (poligon ve kenarlarda merkezleri) ekranda ilk tıklananın altına / üstüne dizilir; tek poligon / kenar kendi ağırlık merkezinde düzlenir',
     'Align: Shift-click two or more guide points (the end points too)': 'Hizala: Shift ile iki ya da daha fazla kılavuz noktası seçin (uç noktalar da olur)',
     'Align horizontally (Shift-click guide points, the end points too)': 'Yatay hizala (kılavuz noktalarını Shift ile seçin, uç noktalar da olur)',
     'Align vertically (Shift-click guide points, the end points too)': 'Dikey hizala (kılavuz noktalarını Shift ile seçin, uç noktalar da olur)',
@@ -764,6 +765,8 @@ TR = {
 }
 
 JA = {
+    'Align: select polygons or edges': '整列：ポリゴンまたは辺を選択してください',
+    'Align: this direction would collapse the selection; use the other align button': '整列：この方向では選択が潰れます。もう一方の整列ボタンを使ってください',
     'Gem': '宝石',
     'Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet': '平らなファセットの宝石を追加します：歴史的なダイヤモンドカット、ブリリアント、オーバル、エメラルド。サイズ、比率、角度はパネルで設定し、アイコンでカットを切り替えます。ファセットごとに 1 面のソリッドにはケージ B-rep を使用します',
     '%s: %d facets, about %.2f ct as diamond': '%s：%d ファセット、ダイヤモンドなら約 %.2f ct',
@@ -1057,9 +1060,8 @@ JA = {
     'Align horizontally: the selected points get the height of the first clicked one on screen': '水平整列：選択した点は画面上で最初にクリックした点の高さに合わせられます',
     'Align vertically: the selected points line up with the first clicked one on screen': '垂直整列：選択した点は画面上で最初にクリックした点に沿って並びます',
     'Align: select two or more points': '整列：2点以上選択してください',
-    'Align: select two or more separate polygons or edges': '整列：離れたポリゴンまたは辺を2つ以上選択してください',
-    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen': '水平整列：選択した点（ポリゴン、辺はその中心）は画面上で最初にクリックしたものの高さに合わせられます',
-    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen': '垂直整列：選択した点（ポリゴン、辺はその中心）は画面上で最初にクリックしたものに沿って並びます',
+    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen; a single polygon / edge is flattened at its own center': '水平整列：選択した点（ポリゴン、辺はその中心）は画面上で最初にクリックしたものの高さに合わせられます。単一のポリゴン／辺は自身の重心位置で平らになります',
+    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen; a single polygon / edge is flattened at its own center': '垂直整列：選択した点（ポリゴン、辺はその中心）は画面上で最初にクリックしたものに沿って並びます。単一のポリゴン／辺は自身の重心位置で平らになります',
     'Align: Shift-click two or more guide points (the end points too)': '整列：2つ以上のガイド点を Shift+クリックで選択（端点も可）',
     'Align horizontally (Shift-click guide points, the end points too)': '水平整列（ガイド点を Shift+クリック、端点も可）',
     'Align vertically (Shift-click guide points, the end points too)': '垂直整列（ガイド点を Shift+クリック、端点も可）',
@@ -1460,6 +1462,8 @@ JA = {
 }
 
 ES = {
+    'Align: select polygons or edges': 'Alinear: selecciona polígonos o aristas',
+    'Align: this direction would collapse the selection; use the other align button': 'Alinear: esta dirección aplastaría la selección; usa el otro botón de alinear',
     'Gem': 'Gema',
     'Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet': 'Añade una gema de facetas planas: tallas de diamante históricas, brillante, ovalada y esmeralda. Tamaño, proporciones y ángulos en el panel; sus iconos cambian la talla. Usa Jaula B-rep para un sólido con una cara por faceta',
     '%s: %d facets, about %.2f ct as diamond': '%s: %d facetas, unos %.2f ct si fuera diamante',
@@ -1753,9 +1757,8 @@ ES = {
     'Align horizontally: the selected points get the height of the first clicked one on screen': 'Alinear horizontalmente: los puntos seleccionados toman la altura en pantalla del primero clicado',
     'Align vertically: the selected points line up with the first clicked one on screen': 'Alinear verticalmente: los puntos seleccionados se alinean con el primero clicado en pantalla',
     'Align: select two or more points': 'Alinear: selecciona dos o más puntos',
-    'Align: select two or more separate polygons or edges': 'Alinear: selecciona dos o más polígonos o aristas separados',
-    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen': 'Alinear horizontalmente: los puntos seleccionados (en polígonos y aristas, sus centros) toman la altura en pantalla del primero clicado',
-    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen': 'Alinear verticalmente: los puntos seleccionados (en polígonos y aristas, sus centros) se alinean con el primero clicado en pantalla',
+    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Alinear horizontalmente: los puntos seleccionados (en polígonos y aristas, sus centros) toman la altura en pantalla del primero clicado; un solo polígono / arista se aplana en su propio centro',
+    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Alinear verticalmente: los puntos seleccionados (en polígonos y aristas, sus centros) se alinean con el primero clicado en pantalla; un solo polígono / arista se aplana en su propio centro',
     'Align: Shift-click two or more guide points (the end points too)': 'Alinear: Mayús+clic en dos o más puntos guía (también los extremos)',
     'Align horizontally (Shift-click guide points, the end points too)': 'Alinear horizontalmente (Mayús+clic en puntos guía, también los extremos)',
     'Align vertically (Shift-click guide points, the end points too)': 'Alinear verticalmente (Mayús+clic en puntos guía, también los extremos)',
@@ -2156,6 +2159,8 @@ ES = {
 }
 
 RU = {
+    'Align: select polygons or edges': 'Выравнивание: выберите полигоны или рёбра',
+    'Align: this direction would collapse the selection; use the other align button': 'Выравнивание: в этом направлении выделение схлопнется; используйте другую кнопку',
     'Gem': 'Драгоценный камень',
     'Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet': 'Добавляет камень с плоскими гранями: исторические огранки алмаза, бриллиант, овал и изумруд. Размер, пропорции и углы на панели; её значки меняют огранку. Для тела с одной гранью на фасет используйте Каркас B-rep',
     '%s: %d facets, about %.2f ct as diamond': '%s: граней %d, около %.2f кар как алмаз',
@@ -2449,9 +2454,8 @@ RU = {
     'Align horizontally: the selected points get the height of the first clicked one on screen': 'Выровнять по горизонтали: выбранные точки принимают высоту первой выбранной на экране',
     'Align vertically: the selected points line up with the first clicked one on screen': 'Выровнять по вертикали: выбранные точки выстраиваются по первой выбранной на экране',
     'Align: select two or more points': 'Выровнять: выберите две и более точек',
-    'Align: select two or more separate polygons or edges': 'Выровнять: выберите два и более отдельных полигона или ребра',
-    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen': 'Выровнять по горизонтали: выбранные точки (у полигонов и рёбер — их центры) принимают высоту первой выбранной на экране',
-    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen': 'Выровнять по вертикали: выбранные точки (у полигонов и рёбер — их центры) выстраиваются по первой выбранной на экране',
+    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Выровнять по горизонтали: выбранные точки (у полигонов и рёбер — их центры) принимают высоту первой выбранной на экране; один полигон / ребро выравнивается по собственному центру',
+    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Выровнять по вертикали: выбранные точки (у полигонов и рёбер — их центры) выстраиваются по первой выбранной на экране; один полигон / ребро выравнивается по собственному центру',
     'Align: Shift-click two or more guide points (the end points too)': 'Выровнять: Shift+клик по двум и более направляющим точкам (включая крайние)',
     'Align horizontally (Shift-click guide points, the end points too)': 'Выровнять по горизонтали (Shift+клик по направляющим точкам, включая крайние)',
     'Align vertically (Shift-click guide points, the end points too)': 'Выровнять по вертикали (Shift+клик по направляющим точкам, включая крайние)',
@@ -2852,6 +2856,8 @@ RU = {
 }
 
 DE = {
+    'Align: select polygons or edges': 'Ausrichten: Polygone oder Kanten auswählen',
+    'Align: this direction would collapse the selection; use the other align button': 'Ausrichten: diese Richtung würde die Auswahl zusammendrücken; die andere Schaltfläche verwenden',
     'Gem': 'Edelstein',
     'Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet': 'Fügt einen Edelstein mit ebenen Facetten hinzu: historische Diamantschliffe, Brillant, Oval und Smaragd. Größe, Proportionen und Winkel im Panel; dessen Symbole wechseln den Schliff. Für einen Volumenkörper mit einer Fläche pro Facette Käfig-B-rep verwenden',
     '%s: %d facets, about %.2f ct as diamond': '%s: %d Facetten, als Diamant etwa %.2f ct',
@@ -3145,9 +3151,8 @@ DE = {
     'Align horizontally: the selected points get the height of the first clicked one on screen': 'Horizontal ausrichten: die ausgewählten Punkte erhalten die Bildschirmhöhe des zuerst angeklickten',
     'Align vertically: the selected points line up with the first clicked one on screen': 'Vertikal ausrichten: die ausgewählten Punkte richten sich am zuerst angeklickten auf dem Bildschirm aus',
     'Align: select two or more points': 'Ausrichten: zwei oder mehr Punkte auswählen',
-    'Align: select two or more separate polygons or edges': 'Ausrichten: zwei oder mehr getrennte Polygone oder Kanten auswählen',
-    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen': 'Horizontal ausrichten: ausgewählte Punkte (bei Polygonen und Kanten deren Mittelpunkte) erhalten die Bildschirmhöhe des zuerst angeklickten',
-    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen': 'Vertikal ausrichten: ausgewählte Punkte (bei Polygonen und Kanten deren Mittelpunkte) richten sich am zuerst angeklickten auf dem Bildschirm aus',
+    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Horizontal ausrichten: ausgewählte Punkte (bei Polygonen und Kanten deren Mittelpunkte) erhalten die Bildschirmhöhe des zuerst angeklickten; ein einzelnes Polygon / eine Kante wird an seinem eigenen Mittelpunkt abgeflacht',
+    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Vertikal ausrichten: ausgewählte Punkte (bei Polygonen und Kanten deren Mittelpunkte) richten sich am zuerst angeklickten auf dem Bildschirm aus; ein einzelnes Polygon / eine Kante wird an seinem eigenen Mittelpunkt abgeflacht',
     'Align: Shift-click two or more guide points (the end points too)': 'Ausrichten: Umschalt+Klick auf zwei oder mehr Führungspunkte (auch die Endpunkte)',
     'Align horizontally (Shift-click guide points, the end points too)': 'Horizontal ausrichten (Umschalt+Klick auf Führungspunkte, auch die Endpunkte)',
     'Align vertically (Shift-click guide points, the end points too)': 'Vertikal ausrichten (Umschalt+Klick auf Führungspunkte, auch die Endpunkte)',
@@ -3548,6 +3553,8 @@ DE = {
 }
 
 SR = {
+    'Align: select polygons or edges': 'Poravnanje: izaberite poligone ili ivice',
+    'Align: this direction would collapse the selection; use the other align button': 'Poravnanje: ovaj smer bi spljoštio izbor; koristite drugo dugme za poravnanje',
     'Gem': 'Dragi kamen',
     'Add a gemstone with flat facets: historic diamond cuts, brilliant, oval and emerald. Size, proportions and angles in the panel; its icons switch the cut. Use Cage B-rep for a solid with one face per facet': 'Dodaje dragi kamen sa ravnim fasetama: istorijski brusevi dijamanta, brilijant, oval i smaragd. Veličina, proporcije i uglovi su na panelu; njegove ikone menjaju brus. Za čvrsto telo sa jednom površinom po faseti koristite Kavez B-rep',
     '%s: %d facets, about %.2f ct as diamond': '%s: faseta %d, oko %.2f ct kao dijamant',
@@ -3841,9 +3848,8 @@ SR = {
     'Align horizontally: the selected points get the height of the first clicked one on screen': 'Poravnaj vodoravno: izabrane tačke dobijaju visinu prve kliknute tačke na ekranu',
     'Align vertically: the selected points line up with the first clicked one on screen': 'Poravnaj uspravno: izabrane tačke se poravnavaju sa prvom kliknutom na ekranu',
     'Align: select two or more points': 'Poravnaj: izaberite dve ili više tačaka',
-    'Align: select two or more separate polygons or edges': 'Poravnaj: izaberite dva ili više odvojenih poligona ili ivica',
-    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen': 'Poravnaj vodoravno: izabrane tačke (kod poligona i ivica, njihovi centri) dobijaju visinu prve kliknute na ekranu',
-    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen': 'Poravnaj uspravno: izabrane tačke (kod poligona i ivica, njihovi centri) poravnavaju se sa prvom kliknutom na ekranu',
+    'Align horizontally: selected points (polygons, edges: their centers) get the height of the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Poravnaj vodoravno: izabrane tačke (kod poligona i ivica, njihovi centri) dobijaju visinu prve kliknute na ekranu; jedan poligon / ivica se poravnava u sopstvenom centru',
+    'Align vertically: selected points (polygons, edges: their centers) line up with the first clicked one on screen; a single polygon / edge is flattened at its own center': 'Poravnaj uspravno: izabrane tačke (kod poligona i ivica, njihovi centri) poravnavaju se sa prvom kliknutom na ekranu; jedan poligon / ivica se poravnava u sopstvenom centru',
     'Align: Shift-click two or more guide points (the end points too)': 'Poravnaj: Shift+klik na dve ili više vodećih tačaka (i krajnje tačke)',
     'Align horizontally (Shift-click guide points, the end points too)': 'Poravnaj vodoravno (Shift+klik na vodeće tačke, i krajnje tačke)',
     'Align vertically (Shift-click guide points, the end points too)': 'Poravnaj uspravno (Shift+klik na vodeće tačke, i krajnje tačke)',
