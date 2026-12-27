@@ -5582,6 +5582,8 @@ class SubDSession:
         self.sel_order = {}  # mod -> tiklama sirasiyla secilenler (Align: ilk tiklanan sabit kalir)
         self.sel_order_key = None   # sel_order'in gecerli oldugu (nokta, yuz) sayisi: numaralar degisince silinir
         self.sym = False     # X=0 duzlemine gore simetri
+        self.sym_extra = set()   # simetri acikken secimin aynadaki esleri (soluk gosterilir, araclar onlari da etkiler)
+        self._sym_key = None
         self.ghost = False   # hayalet modu: arkadakiler gorunur / secilebilir
         self.show_normals = _param().GetBool("ShowNormals", False)   # cokgen normalleri (kesikli cizgiler)
         self.normal_px = min(max(_param().GetFloat("NormalSize", NORMAL_PX), 5.0), 200.0)   # ekrandaki boylari (px)
@@ -6451,6 +6453,7 @@ class SubDSession:
         self.sel_faces = coin.SoIndexedFaceSet()
         self.c_lines = coin.SoIndexedLineSet()
         self.sel_lines = coin.SoIndexedLineSet()
+        self.mir_faces, self.mir_lines = coin.SoIndexedFaceSet(), coin.SoIndexedLineSet()   # simetri: aynadaki esler
 
         # hayalet modunda bu iki malzeme yari saydam olur: arkadaki kenar / noktalar gorunur
         self.smooth_mat = material((0.72, 0.75, 0.80), (0.5, 0.5, 0.5), 0.6)
@@ -6499,6 +6502,7 @@ class SubDSession:
         self.c_switch.addChild(_sep(
             _sep(self.ghost_blend, hints(0.0), self.cage_mat, offset(), self.c_coord, self.c_faces),
             _sep(hints(0.0), self.grp_mat, grp_bind, offset(), self.c_coord, self.grp_faces),
+            _sep(hints(0.0), material((0.80, 0.62, 0.45)), self.c_coord, self.mir_faces),
             _sep(hints(0.0), material((1.0, 0.55, 0.15)), self.c_coord, self.sel_faces)))
 
         def lines(color, width, node):
@@ -6532,6 +6536,8 @@ class SubDSession:
         self.selp_coord = coin.SoCoordinate3()
         self.selp_set = coin.SoPointSet()
         geo.addChild(self.p_switch)
+        self.mirp_coord, self.mirp_set = coin.SoCoordinate3(), coin.SoPointSet()
+        geo.addChild(points((1.0, 0.72, 0.45), 8, self.mirp_coord, self.mirp_set))
         geo.addChild(points((1.0, 0.45, 0.0), 10, self.selp_coord, self.selp_set))
 
         self.crease_lines = coin.SoIndexedLineSet()
@@ -6540,6 +6546,7 @@ class SubDSession:
         for n in (self.s_switch, self.c_switch,
                   lines((0.10, 0.15, 0.35), 1.5, self.c_lines),
                   crease,
+                  lines((1.0, 0.72, 0.45), 2.0, self.mir_lines),
                   lines((1.0, 0.45, 0.0), 3.0, self.sel_lines)):
             geo.addChild(n)
         # Rail bridge kilavuzlari: egri borunun icinden gecer, ustte cizilir (SoAnnotation). Soluk: duzenlenmeyen
@@ -7350,6 +7357,7 @@ class SubDSession:
         pts = V[sorted(self.sel_v)] if self.mode == "point" and self.sel_v else np.zeros((0, 3))
         _set_coords(self.selp_coord, pts if len(pts) else np.zeros((1, 3)))
         self.selp_set.numPoints = len(pts)
+        self._mirror_draw(fast)
         self.p_switch.whichChild = 0 if self.mode == "point" else -1
         if self.smooth and F:
             lv = self.edit_levels
@@ -9245,6 +9253,37 @@ class SubDSession:
             k = int(np.argmin(d))
             out[i] = cand[k] if d[k] <= tol else None
         return out
+
+    def _mirror_extra(self):
+        """Secimin aynadaki, kendisi secili olmayan esleri (o anki modun elemanlari); simetri kapaliysa bos."""
+        if not self.sym or self.mode == "object":
+            return set()
+        if self.mode == "edge":
+            return self._mirror_edges(self.sel_e) - self.sel_e if self.sel_e else set()
+        sel = self.sel if self.mode == "face" else self.sel_v
+        if not sel:
+            return set()
+        M = self.mirror_map()
+        if self.mode == "face":
+            return self.mirror_faces(sel, M) - sel
+        return {M[v] for v in sel if M.get(v) is not None} - sel
+
+    def _mirror_draw(self, fast):
+        """Simetri acikken araclarin etkileyecegi ayna tarafi soluk turuncu. Surukleme sirasinda (fast) esler degismez:
+        secim ve topoloji ayniyken yeniden aranmaz."""
+        V, F = self.cage.V, self.cage.F
+        sel = {"face": self.sel, "edge": self.sel_e, "point": self.sel_v}[self.mode]
+        key = (self.sym, self.mode, len(V), len(F), frozenset(sel))
+        if not fast or key != self._sym_key:
+            self.sym_extra, self._sym_key = self._mirror_extra(), key
+        ex = self.sym_extra
+        faces = [F[i] for i in sorted(ex)] if self.mode == "face" else []
+        _set_index(self.mir_faces, _poly_index(faces))
+        _set_index(self.mir_lines, _poly_index([list(e) for e in ex] if self.mode == "edge"
+                                               else [list(f) + [f[0]] for f in faces]))
+        pts = V[sorted(ex)] if self.mode == "point" and ex else np.zeros((0, 3))
+        _set_coords(self.mirp_coord, pts if len(pts) else np.zeros((1, 3)))
+        self.mirp_set.numPoints = len(pts)
 
     def mirror_faces(self, faces, M):
         lookup = {frozenset(f): i for i, f in enumerate(self.cage.F)}
@@ -16973,6 +17012,11 @@ class _Overlay(object):
         self.sel_label = QtWidgets.QLabel()
         self.sel_label.setMinimumWidth(52)
         row.addWidget(self.sel_label)
+        self.sym_label = QtWidgets.QLabel("SYM X")          # simetri acik uyarisi (yalniz acikken gorunur)
+        self.sym_label.setStyleSheet("background:#e0a020; color:#1a1a1a; font-weight:bold; padding:1px 6px;")
+        self.sym_label.setToolTip("%s (Y)" % T("X symmetry: tools also act on the mirrored side"))
+        self.sym_label.hide()
+        row.addWidget(self.sym_label)
         self.modes.show()
 
         self.pd_bar = QtWidgets.QFrame(self.vp)             # PD acikken: olcu turleri (yatay / dikey / hizali / aci)
@@ -17302,7 +17346,14 @@ class _Overlay(object):
             ok = mode is None or (mode == "object") == is_obj
             b.setEnabled(ok and (has or not sel))
         count = nobj if is_obj else {"point": len(s.sel_v), "edge": len(s.sel_e), "face": len(s.sel)}[s.mode]
-        self.sel_label.setText("Sel: %d" % count)
+        extra = 0 if is_obj else len(s.sym_extra)          # simetri: aynada etkilenecek olanlar ayrica yazilir
+        text = "Sel: %d + %d" % (count, extra) if extra else "Sel: %d" % count
+        sym = bool(s.sym) and not is_obj
+        if self.sel_label.text() != text or self.sym_label.isHidden() == sym:
+            self.sel_label.setText(text)
+            self.sym_label.setVisible(sym)
+            self.modes.layout().activate()
+            self.modes.adjustSize()
         self.step_label.setText(T("Step: %g mm / %g°") % (s.step_box.value(), s.angle_box.value()))
         info_changed = self.info_label.text() != s.info
         self.info_label.setText(s.info)

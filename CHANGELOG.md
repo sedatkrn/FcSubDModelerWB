@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Symmetry is now visible.** While Symmetry (Y) is on, a yellow **SYM X** badge shows in the top bar, the mirrored
+  polygons / edges / points that symmetric tools will also change (e.g. Delete) are drawn in pale orange, and the
+  counter shows them separately, such as "Sel: 5 + 5". Before, Delete could remove the other half without any warning.
+
 ## 0.10.0 (2026-12-25)
 
 - **New: Surface** (Create > File > Surface). Adds the smooth surface of the cage to the document as a parametric Part
