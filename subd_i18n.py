@@ -762,6 +762,17 @@ TR = {
     'Cube-sphere made only of quads, no pole pinching': 'Yalnız dörtgenlerden oluşan küp-küre, kutup sıkışması yok',
     'Add a torus around Z; ring / tube diameters and segments in the panel': 'Z ekseni etrafında torus ekler; halka / tüp çapı ve bölümler panelde',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Açık kalır: bir çizgi çiz, (seçim yoksa) model ya da (seçim varsa) seçili poligonlar bu çizgiden geçen düzleme göre aynalanır; seçim yoksa uzak yan değiştirilir (kaynak: seçimin yanı, yoksa aşağı doğru çizilen çizginin solu; panelde Flip side)',
+    'Bend': 'Bükme',
+    'Bend angle': 'Bükme açısı',
+    'Direction': 'Yön',
+    'Bend: only in edit mode': 'Bükme: yalnız düzenleme modunda',
+    'Bend: select polygons': 'Bükme: çokgen seç',
+    'Bend: the axis direction is zero': 'Bükme: eksen yönü sıfır',
+    'Bend: the selection has no length along the axis (set Start and End)': "Bükme: seçimin eksen boyunca uzunluğu yok (Başlangıç ve Bitiş'i ayarla)",
+    'Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel': 'Bükme: fareyi bükülecek yöne oynat (Ctrl: adım), tıkla onayla, Esc vazgeç',
+    'Bend %.2f°   direction %.1f°   %s': 'Bükme %.2f°   yön %.1f°   %s',
+    '(raise Cuts for a smooth bend)': "(yumuşak bükme için Kesim'i artır)",
+    'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Seçili çokgenleri uzunluğu boyunca büker: bir uç sabit kalır, öteki uç döner, arası eğrilir. Parçaya uzunluğu yönünden bak ve fareyi bükülecek yöne oynat (uzaklık = açı, Ctrl: adım), tıklayınca onaylanır, sonra panelden ince ayar yap',
 }
 
 JA = {
@@ -1459,6 +1470,17 @@ JA = {
     'Cube-sphere made only of quads, no pole pinching': '四角形のみで構成されるキューブ球、極のつぶれなし',
     'Add a torus around Z; ring / tube diameters and segments in the panel': 'Z 軸の周りにトーラスを追加。リング／チューブの直径とセグメントはパネルで',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": '開いたまま：ラインを描くと、（選択がなければ）モデル全体、または（選択があれば）選択したポリゴンがそのラインを通る平面でミラーされます。選択がない場合は遠い側が置き換えられます（ソース：選択がある側、なければ下向きのラインの左側。パネルの Flip side）',
+    'Bend': 'Bend',
+    'Bend angle': 'Bend 角度',
+    'Direction': '方向',
+    'Bend: only in edit mode': 'Bend：編集モードのみ',
+    'Bend: select polygons': 'Bend：ポリゴンを選択してください',
+    'Bend: the axis direction is zero': 'Bend：軸方向がゼロです',
+    'Bend: the selection has no length along the axis (set Start and End)': 'Bend：選択範囲に軸方向の長さがありません（Start と End を設定）',
+    'Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel': 'Bend：曲げたい方向へマウスを動かす（Ctrl：刻み）、クリックで確定、Esc でキャンセル',
+    'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   方向 %.1f°   %s',
+    '(raise Cuts for a smooth bend)': '（滑らかに曲げるには Cuts を増やす）',
+    'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': '選択したポリゴンを長さ方向に沿って曲げます：片端は固定、反対側の端が回転し、その間が曲がります。長さ方向から見て、曲げたい方向へマウスを動かし（距離＝角度、Ctrl：刻み）、クリックで確定、その後パネルで微調整します',
 }
 
 ES = {
@@ -2156,6 +2178,17 @@ ES = {
     'Remove in-between points along nearly straight edges (selection or whole cage)': 'Elimina los puntos intermedios a lo largo de aristas casi rectas (selección o jaula completa)',
     'Merge points at the same position (selection or whole cage)': 'Fusiona puntos en la misma posición (selección o jaula completa)',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Se mantiene activo: dibuja una línea, el modelo (sin selección) o los polígonos seleccionados (con selección) se reflejan en el plano que pasa por ella; sin selección se reemplaza el lado lejano (origen: el lado de la selección, si no, la izquierda de una línea descendente; Flip side en el panel)',
+    'Bend': 'Bend',
+    'Bend angle': 'Ángulo de Bend',
+    'Direction': 'Dirección',
+    'Bend: only in edit mode': 'Bend: solo en modo edición',
+    'Bend: select polygons': 'Bend: selecciona polígonos',
+    'Bend: the axis direction is zero': 'Bend: la dirección del eje es cero',
+    'Bend: the selection has no length along the axis (set Start and End)': 'Bend: la selección no tiene longitud a lo largo del eje (define Start y End)',
+    'Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel': 'Bend: mueve el ratón hacia donde quieras doblar (Ctrl: pasos), clic para aceptar, Esc para cancelar',
+    'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   dirección %.1f°   %s',
+    '(raise Cuts for a smooth bend)': '(aumenta Cuts para un doblado suave)',
+    'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Dobla los polígonos seleccionados a lo largo de su longitud: un extremo queda fijo, el otro gira y la parte intermedia se curva. Mira la pieza a lo largo y mueve el ratón hacia donde quieras doblar (distancia = ángulo, Ctrl: pasos), clic para aceptar y ajusta después en el panel',
 }
 
 RU = {
@@ -2853,6 +2886,17 @@ RU = {
     'Remove in-between points along nearly straight edges (selection or whole cage)': 'Удалить промежуточные точки вдоль почти прямых рёбер (выделение или весь каркас)',
     'Merge points at the same position (selection or whole cage)': 'Объединить точки в одном и том же месте (выделение или весь каркас)',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Остаётся включённым: нарисуйте линию — модель (без выделения) или выбранные полигоны (с выделением) отражаются относительно проходящей через неё плоскости; без выделения дальняя сторона заменяется (источник — сторона выделения, иначе левая часть нисходящей линии; Flip side на панели)',
+    'Bend': 'Bend',
+    'Bend angle': 'Угол Bend',
+    'Direction': 'Направление',
+    'Bend: only in edit mode': 'Bend: только в режиме редактирования',
+    'Bend: select polygons': 'Bend: выберите полигоны',
+    'Bend: the axis direction is zero': 'Bend: направление оси равно нулю',
+    'Bend: the selection has no length along the axis (set Start and End)': 'Bend: у выделения нет длины вдоль оси (задайте Start и End)',
+    'Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel': 'Bend: двигайте мышь в сторону изгиба (Ctrl: шаги), клик — принять, Esc — отмена',
+    'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   направление %.1f°   %s',
+    '(raise Cuts for a smooth bend)': '(увеличьте Cuts для плавного изгиба)',
+    'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Изгибает выбранные полигоны вдоль их длины: один конец неподвижен, другой поворачивается, а часть между ними искривляется. Посмотрите вдоль детали и двигайте мышь в сторону изгиба (расстояние = угол, Ctrl: шаги), клик — принять, затем уточните в панели',
 }
 
 DE = {
@@ -3550,6 +3594,17 @@ DE = {
     'Remove in-between points along nearly straight edges (selection or whole cage)': 'Zwischenpunkte entlang fast gerader Kanten entfernen (Auswahl oder ganzer Käfig)',
     'Merge points at the same position (selection or whole cage)': 'Punkte an derselben Position zusammenführen (Auswahl oder ganzer Käfig)',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Bleibt aktiv: eine Linie zeichnen — das Modell (ohne Auswahl) oder die ausgewählten Polygone (mit Auswahl) werden an der dadurch verlaufenden Ebene gespiegelt; ohne Auswahl wird die entfernte Seite ersetzt (Quelle: die Seite der Auswahl, sonst links von einer abwärts gezeichneten Linie; Flip side im Panel)',
+    'Bend': 'Bend',
+    'Bend angle': 'Bend-Winkel',
+    'Direction': 'Richtung',
+    'Bend: only in edit mode': 'Bend: nur im Bearbeitungsmodus',
+    'Bend: select polygons': 'Bend: Polygone auswählen',
+    'Bend: the axis direction is zero': 'Bend: die Achsenrichtung ist null',
+    'Bend: the selection has no length along the axis (set Start and End)': 'Bend: die Auswahl hat keine Länge entlang der Achse (Start und End setzen)',
+    'Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel': 'Bend: Maus in Biegerichtung bewegen (Strg: Schritte), Klick zum Bestätigen, Esc zum Abbrechen',
+    'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   Richtung %.1f°   %s',
+    '(raise Cuts for a smooth bend)': '(Cuts erhöhen für eine glatte Biegung)',
+    'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Biegt die ausgewählten Polygone entlang ihrer Länge: ein Ende bleibt fest, das andere dreht sich, der Teil dazwischen krümmt sich. Entlang des Teils blicken und die Maus in Biegerichtung bewegen (Abstand = Winkel, Strg: Schritte), Klick zum Bestätigen, danach im Panel feinjustieren',
 }
 
 SR = {
@@ -4249,6 +4304,17 @@ SR = {
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Ostaje aktivno: nacrtajte liniju, model (bez izbora) ili izabrani poligoni (sa izborom) se oslikavaju preko ravni koja prolazi kroz nju; bez izbora dalja strana se zamenjuje (izvor: strana izbora, inače levo od linije povučene nadole; Flip side na panelu)',
     'Split the selected edges into equal parts (Count in the panel); with nothing selected it stays on: click an edge to add a point there': 'Deli izabrane ivice na jednake delove (Count na panelu); bez izbora ostaje aktivno: kliknite na ivicu da tamo dodate tačku',
     'From edge polygons follow their source sketch / edges when it changes; off = unlinked (the cage keeps its shape)': 'Poligoni od ivica prate svoju izvornu skicu / ivice kada se promene; isključeno = nepovezano (kavez zadržava svoj oblik)',
+    'Bend': 'Savijanje',
+    'Bend angle': 'Ugao savijanja',
+    'Direction': 'Smer',
+    'Bend: only in edit mode': 'Savijanje: samo u režimu uređivanja',
+    'Bend: select polygons': 'Savijanje: izaberite poligone',
+    'Bend: the axis direction is zero': 'Savijanje: smer ose je nula',
+    'Bend: the selection has no length along the axis (set Start and End)': 'Savijanje: izbor nema dužinu duž ose (podesite Start i End)',
+    'Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel': 'Savijanje: pomerite miš u smeru savijanja (Ctrl: koraci), klik za prihvatanje, Esc za otkazivanje',
+    'Bend %.2f°   direction %.1f°   %s': 'Savijanje %.2f°   smer %.1f°   %s',
+    '(raise Cuts for a smooth bend)': '(povećajte Cuts za glatko savijanje)',
+    'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Savija izabrane poligone duž njihove dužine: jedan kraj ostaje, drugi se okreće, a deo između se krivi. Gledajte duž dela i pomerite miš u smeru savijanja (rastojanje = ugao, Ctrl: koraci), klik za prihvatanje, zatim fino podesite u panelu',
 }
 
 TABLES = {"tr": TR, "ja": JA, "es": ES, "ru": RU, "de": DE, "sr": SR}

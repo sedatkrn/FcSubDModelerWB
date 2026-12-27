@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **New: Bend** (Modify > Transform > Bend; LightWave Bend). Bends the selected polygons along their length: one end stays,
+  the other turns and the part between curves without changing its length on the axis. Look along the part and move the
+  mouse towards the bend (distance = angle, Ctrl: steps), click to accept, Esc to cancel. The panel has Angle, Direction,
+  Start / End (Auto range), Cuts, Linear / Smooth / Ease in / Ease out, Reverse and the same axis buttons as Twist; a dial
+  in the view changes the angle afterwards. No default shortcut; `subd_modeler.set_user_key("bend", "Shift+B")` assigns one.
+- **Fixed: Twist with Cuts** left the middle bands out of the selection; all the new polygons now stay selected.
 - **Symmetry is now visible.** While Symmetry (Y) is on, a yellow **SYM X** badge shows in the top bar, the mirrored
   polygons / edges / points that symmetric tools will also change (e.g. Delete) are drawn in pale orange, and the
   counter shows them separately, such as "Sel: 5 + 5". Before, Delete could remove the other half without any warning.

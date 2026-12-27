@@ -100,6 +100,11 @@ or improve the quality of the B-rep are very welcome.
   the axis by a falloff curve (Linear, Smooth, Ease in, Ease out, Peak, Dome). Move the mouse for the angle, click to
   accept, then edit the values in the panel. *Cuts* splits the selection along the axis first so the twist is smooth.
   The axis is a drawn line (snapping), Axis X / Y / Z or numbers, as in Array.
+- **Bend** (Modify > Bend, LightWave Bend): bends the selected polygons along their length; one end stays, the other
+  turns and the part between curves, keeping its length along the axis. Look along the part and move the mouse towards
+  the bend (distance = angle; from the side it bends to either side), click to accept, then edit the values in the
+  panel: *Angle*, *Direction*, *Start* / *End*, falloff (Linear = circular arc), *Reverse* (the other end stays) and
+  *Cuts*, which splits the selection first so the bend is smooth. The axis is set as in Twist.
 - **Drape** (Modify > Transform > Drape): click another object (mesh, Part or PartDesign) and the cage, or the
   selected points, is lowered along -Z onto it like a piece of cloth; every point stops on the object's real surface
   (vertical ray against its triangles, so the point counts need not match). *Depth* is how far down the cage may go,
@@ -123,8 +128,8 @@ or improve the quality of the B-rep are very welcome.
   on screen; a single polygon or edge is flattened at its own center of gravity
 - **Polygon normals** (small button in the top bar): a short dashed line from the middle of each polygon along its normal,
   as in LightWave, to spot flipped polygons. The length on screen is in Options > Gizmo.
-- **Shortcuts for Array, Twist and Normals**: none by default; assign one with
-  `subd_modeler.set_user_key("twist", "Shift+T")` (names: `array`, `twist`, `normals`).
+- **Shortcuts for Array, Twist, Bend and Normals**: none by default; assign one with
+  `subd_modeler.set_user_key("twist", "Shift+T")` (names: `array`, `twist`, `bend`, `normals`).
 - Crease (sharp or semi-sharp edges) — makes the surface hit exact dimensions
 - Copy / cut / paste polygons (with their creases): paste in place into the same cage, into another SubD
   object, or as a new object (e.g. copy the neck of a bottle to start its cap)
