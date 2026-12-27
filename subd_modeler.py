@@ -405,6 +405,14 @@ class Cage:
         used = {v for f in self.F for v in f} | {v for e in self.W for v in e}
         return [v for v in range(len(self.V)) if v not in used]
 
+    def drop_orphans(self, loose0=()):
+        """Aylak noktalari (loose_points) siler; loose0: islemden once de aylak olan, kalmasi gerekenler (islem
+        numaralari kaydirmamis olmali). Silinen nokta sayisini dondurur."""
+        d = set(self.loose_points()) - set(loose0)
+        if d:
+            self.delete_parts(points=d)
+        return len(d)
+
     def delete_parts(self, edges=(), points=(), faces=()):
         """Kenar / nokta silme (Blender Delete Edges / Vertices gibi): verilen kenarlar (serbest olanlar kalkar,
         yuz kenariysa o kenari kullanan yuzler de silinir), noktalar (onlari kullanan yuzler, serbest kenarlar
@@ -443,7 +451,9 @@ class Cage:
 
     def extrude(self, sel, segs=1, layers=None):
         """Secili yuzleri bolge olarak extrude eder (yan duvarlar segs dilim), tasinacak en ust noktalari
-        dondurur (sirali noktalar sirasiyla). layers verilirse {taban noktasi: [taban, kat 1..segs]} doldurulur."""
+        dondurur (sirali noktalar sirasiyla). layers verilirse {taban noktasi: [taban, kat 1..segs]} doldurulur.
+        Bolgenin ic noktalari (sinirda olmayan) kopyalanmaz, kendileri tasinir (butun katlari kendisi): yoksa
+        tabanda hicbir cokgene bagli olmayan aylak noktalar kalirdi."""
         count = {}
         for fi in sel:
             f = self.F[fi]
@@ -451,7 +461,10 @@ class Cage:
                 e = _edge(f[i], f[(i + 1) % len(f)])
                 count[e] = count.get(e, 0) + 1
         verts = sorted({v for fi in sel for v in self.F[fi]})
-        L = self._layers(verts, segs)
+        rim = {v for e, n in count.items() if n == 1 for v in e} | {v for e in self.W for v in e}
+        rim |= {v for fi, f in enumerate(self.F) if fi not in sel for v in f}
+        L = self._layers([v for v in verts if v in rim], segs)
+        L.update({v: [v] * (segs + 1) for v in verts if v not in rim})
         top = {v: L[v][-1] for v in verts}
         sides = []
         for fi in sel:
@@ -464,7 +477,7 @@ class Cage:
                 if e in self.C:                    # keskinlik yeni (tasinan) kenara gecer;
                     s = self.C[e]                  # sinirdakiler alt kenarda da kalir
                     self.C[_edge(top[a], top[b])] = s
-                    if count[e] > 1:
+                    if count[e] > 1 and _edge(top[a], top[b]) != e:
                         del self.C[e]
             self.F[fi] = [top[v] for v in f]
         self.F += sides
@@ -2354,6 +2367,7 @@ def rail_remove(cage, r, i):
     if not 0 < i < len(full) - 1:
         return False
     X, Y, Z = full[i - 1], full[i], full[i + 1]
+    loose0 = cage.loose_points()
     before, after = _rail_cols(cage, X, Y), _rail_cols(cage, Y, Z)
     if len(before) != len(after) or not before:
         return False
@@ -2367,7 +2381,7 @@ def rail_remove(cage, r, i):
     drop = set(before)
     cage.F = [f for fi, f in enumerate(cage.F) if fi not in drop]
     del r["rings"][i - 1], r["pts"][i - 1], r["sc"][i - 1]
-    cage.delete(set())                                     # bosta kalan halka noktalari (indeksler kayar)
+    cage.drop_orphans(loose0)                              # bosta kalan halka noktalari (indeksler kayar)
     return True
 
 
@@ -2444,13 +2458,14 @@ def rail_bridge1(cage, region, A, k, length=None):
     layers = {}
     verts = sorted({x for fi in region for x in cage.F[fi]})
     capq = (cage.V[verts] - cA) @ np.array([u, v, t]).T
+    loose0 = cage.loose_points()
     cage.extrude(set(region), k + 1, layers)
     r = dict(a=list(A), b=None, rings=[[layers[x][j] for x in A] for j in range(1, k + 2)],
              pts=[[float(c) for c in cA + t * length * j / (k + 1)] for j in range(1, k + 2)],
              sc=[1.0] * (k + 1), ta=[float(c) for c in t], tb=None, closed=True,
              cap=[layers[x][-1] for x in verts], capq=capq.tolist())
     cage.rails.append(r)
-    cage.delete(set())                                     # ic noktalarin ara katlari bosta kalir
+    cage.drop_orphans(loose0)                              # ic noktalarin ara katlari bosta kalir
     r = cage.rails[-1]
     rail_place(cage, r)
     return r
@@ -4592,7 +4607,8 @@ def _chain_order(edges):
 
 
 TWIST_FALLOFFS = ("Linear", "Smooth", "Ease in", "Ease out", "Peak", "Dome")
-AXIS_OPS = ("array", "twist")          # ekseni cizgiyle / dugmeyle verilen son islemler (Draw axis, Axis X / Y / Z)
+BENDS = 4                               # Bend yalniz rampa egrilerini kullanir: Linear, Smooth, Ease in, Ease out
+AXIS_OPS = ("array", "twist", "bend")          # ekseni cizgiyle / dugmeyle verilen son islemler (Draw axis, Axis X / Y / Z)
 
 
 def _twist_weight(t, mode):
@@ -4611,11 +4627,41 @@ def _twist_weight(t, mode):
     return t
 
 
+def bend_side(D, deg):
+    """Bend yonu (birim, D'ye dik): deg = 0'da D'ye en dik dunya ekseni (Z ekseninde X, 90 derece = Y)."""
+    e = np.eye(3)[int(np.argmin(np.round(np.abs(D), 6)))]
+    r0 = e - D * float(e @ D)
+    r0 /= np.linalg.norm(r0)
+    t = math.radians(deg)
+    return r0 * math.cos(t) + np.cross(D, r0) * math.sin(t)
+
+
+def bend_points(W, P, D, B, a, b, deg, mode=0, reverse=False):
+    """LightWave Bend: W noktalarini P'den gecen D ekseni boyunca, B yonune dogru buker. Eksen cizgisi a..b arasinda
+    boyu degismeden egrilir (egim 0'dan deg'e _twist_weight ile artar; Linear = tam cember yayi), kesitler egriye dik
+    doner. a'dan onceki kisim yerinde kalir, b'den sonrasi uc yonunde duz devam eder. reverse: b ucu sabit."""
+    W, P, D, B = (np.asarray(x, float) for x in (W, P, D, B))
+    if reverse:
+        D, a, b = -D, -b, -a
+    N, r, span, A = np.cross(D, B), W - P, b - a, math.radians(deg)
+    s, h = r @ D, r @ B
+    t = np.clip((s - a) / span, 0.0, 1.0)
+    x, w = np.polynomial.legendre.leggauss(int(min(24 + abs(A), 400)))     # egim integrali (0..t)
+    th = A * _twist_weight(t[:, None] * (x + 1.0) / 2.0, mode)
+    along = span * t * (np.cos(th) @ w) / 2.0
+    side = span * t * (np.sin(th) @ w) / 2.0
+    q = A * _twist_weight(t, mode)
+    c, sn = np.cos(q), np.sin(q)
+    over = s - a - span * t                                # aralik disi (a'dan once eksi, b'den sonra arti)
+    return (P + np.outer(a + along + over * c - h * sn, D) + np.outer(side + over * sn + h * c, B)
+            + np.outer(r @ N, N))
+
+
 # --- Atanabilir kisayollar: komutlarin varsayilan tusu yok; kullanici bir tus atayabilir ---
 # subd_modeler.set_user_key("twist", "Shift+T")   (bos metin atamayi kaldirir). Atama FreeCAD parametresinde
 # (Key_twist / Key_array) saklanir ve acik modelleyicide hemen gecerlidir; dugme yazisi sonraki acilista gorunur.
 # Atanan tus, ayni tusu kullanan yerlesik kisayolun onune gecer.
-USER_KEYS = ("array", "twist", "dim", "normals")
+USER_KEYS = ("array", "twist", "bend", "dim", "normals")
 USER_KEY_DEFAULT = {"dim": "U"}       # Distance: U (set_user_key("dim", "") ile kaldirilir, baska tus atanabilir)
 
 
@@ -4704,7 +4750,7 @@ def _dim_point(a, V, to_world):
 _last_shell = {"Thickness": 2.0, "Detail filter": 6.0, "Mode": 0.0, "Fill": 1.0, "Sharp": 1.0, "Flat rim": 1.0}   # Shell paneli
 _knife_opts = {"split": False, "objects": False}   # Knife (line) secenekleri (ikisi kapali: yalniz keser)
 _mline_opts = {"flip": False}                       # Mirror (line): kaynak yan ters
-_last_reduce = {"Degrees": 5.0, "Delete points": 1.0}   # Reduce points paneli
+_last_reduce = {"Degrees": 5.0, "Straight": 1.0, "Delete points": 1.0, "Loose": 0.0}   # Reduce points paneli
 _last_merge = {"Fixed": 0.0, "Distance": 1.0}   # Merge points paneli
 MERGE_AUTO = 1e-3       # Merge points, Automatic: bu kadar mm yakin noktalar "ayni yerde" sayilir
 _last_cyl = {"Diameter": 100.0, "Height": 100.0, "Segments": 16.0, "Height Segments": 1.0}   # Cylinder paneli
@@ -5582,6 +5628,8 @@ class SubDSession:
         self.sel_order = {}  # mod -> tiklama sirasiyla secilenler (Align: ilk tiklanan sabit kalir)
         self.sel_order_key = None   # sel_order'in gecerli oldugu (nokta, yuz) sayisi: numaralar degisince silinir
         self.sym = False     # X=0 duzlemine gore simetri
+        self.sym_extra = set()   # simetri acikken secimin aynadaki esleri (soluk gosterilir, araclar onlari da etkiler)
+        self._sym_key = None
         self.ghost = False   # hayalet modu: arkadakiler gorunur / secilebilir
         self.show_normals = _param().GetBool("ShowNormals", False)   # cokgen normalleri (kesikli cizgiler)
         self.normal_px = min(max(_param().GetFloat("NormalSize", NORMAL_PX), 5.0), 200.0)   # ekrandaki boylari (px)
@@ -6451,6 +6499,7 @@ class SubDSession:
         self.sel_faces = coin.SoIndexedFaceSet()
         self.c_lines = coin.SoIndexedLineSet()
         self.sel_lines = coin.SoIndexedLineSet()
+        self.mir_faces, self.mir_lines = coin.SoIndexedFaceSet(), coin.SoIndexedLineSet()   # simetri: aynadaki esler
 
         # hayalet modunda bu iki malzeme yari saydam olur: arkadaki kenar / noktalar gorunur
         self.smooth_mat = material((0.72, 0.75, 0.80), (0.5, 0.5, 0.5), 0.6)
@@ -6499,6 +6548,7 @@ class SubDSession:
         self.c_switch.addChild(_sep(
             _sep(self.ghost_blend, hints(0.0), self.cage_mat, offset(), self.c_coord, self.c_faces),
             _sep(hints(0.0), self.grp_mat, grp_bind, offset(), self.c_coord, self.grp_faces),
+            _sep(hints(0.0), material((0.80, 0.62, 0.45)), self.c_coord, self.mir_faces),
             _sep(hints(0.0), material((1.0, 0.55, 0.15)), self.c_coord, self.sel_faces)))
 
         def lines(color, width, node):
@@ -6532,6 +6582,8 @@ class SubDSession:
         self.selp_coord = coin.SoCoordinate3()
         self.selp_set = coin.SoPointSet()
         geo.addChild(self.p_switch)
+        self.mirp_coord, self.mirp_set = coin.SoCoordinate3(), coin.SoPointSet()
+        geo.addChild(points((1.0, 0.72, 0.45), 8, self.mirp_coord, self.mirp_set))
         geo.addChild(points((1.0, 0.45, 0.0), 10, self.selp_coord, self.selp_set))
 
         self.crease_lines = coin.SoIndexedLineSet()
@@ -6540,6 +6592,7 @@ class SubDSession:
         for n in (self.s_switch, self.c_switch,
                   lines((0.10, 0.15, 0.35), 1.5, self.c_lines),
                   crease,
+                  lines((1.0, 0.72, 0.45), 2.0, self.mir_lines),
                   lines((1.0, 0.45, 0.0), 3.0, self.sel_lines)):
             geo.addChild(n)
         # Rail bridge kilavuzlari: egri borunun icinden gecer, ustte cizilir (SoAnnotation). Soluk: duzenlenmeyen
@@ -7350,6 +7403,7 @@ class SubDSession:
         pts = V[sorted(self.sel_v)] if self.mode == "point" and self.sel_v else np.zeros((0, 3))
         _set_coords(self.selp_coord, pts if len(pts) else np.zeros((1, 3)))
         self.selp_set.numPoints = len(pts)
+        self._mirror_draw(fast)
         self.p_switch.whichChild = 0 if self.mode == "point" else -1
         if self.smooth and F:
             lv = self.edit_levels
@@ -7682,6 +7736,10 @@ class SubDSession:
             err = self._twist(v, a["faces"])
             if err:
                 self.info = err
+        elif k == "bend":
+            err = self._bend(v, a["faces"])
+            if err:
+                self.info = err
         elif k == "circle":
             err = self._circle(v, a)
             if err:
@@ -7778,7 +7836,9 @@ class SubDSession:
                 return T("Shell"), [mm("Thickness"), mm("Detail filter")], self.drag is None, checks
             if k == "reduce":
                 return T("Reduce points"), [("Degrees", v["Degrees"], "°", 2, r("Degrees"))], self.drag is None, \
-                    [("Delete points", bool(v["Delete points"]), self.reduce_option)]
+                    [("Reduce straight edges", v["Straight"] >= 0.5, lambda on: self.reduce_option("Straight", on)),
+                     ("Delete points", v["Delete points"] >= 0.5, lambda on: self.reduce_option("Delete points", on)),
+                     ("Remove loose points", v["Loose"] >= 0.5, lambda on: self.reduce_option("Loose", on))]
             if k == "merge":
                 return T("Merge points"), [mm("Distance")] if v["Fixed"] else [], self.drag is None, \
                     [("Fixed distance", bool(v["Fixed"]), self.merge_option)]
@@ -7832,6 +7892,8 @@ class SubDSession:
                 return self._array_panel(v)
             if k == "twist":
                 return self._twist_panel(v)
+            if k == "bend":
+                return self._bend_panel(v)
             if k == "circle":
                 return self._circle_panel(v)
             if k == "drape":
@@ -7901,7 +7963,9 @@ class SubDSession:
     def reduce_points(self):
         """Modify > Reduce points (LightWave): secili noktalar / kenarlar / cokgenler (secim yoksa butun kafes)
         uzerinde, kenar boyunca neredeyse duz giden ara noktalari cikarir. Panel: Degrees (sapma siniri),
-        Delete points (bosta kalan noktalar silinsin; kapaliysa kafeste tek nokta olarak kalir)."""
+        Reduce straight edges (bu azaltma; kapatilirsa yalniz asagidaki temizlik yapilir), Delete points (cikarilan
+        noktalar silinsin; kapaliysa kafeste tek nokta olarak kalir), Remove loose points (secime bakmadan, islemden
+        once de hicbir cokgende ya da serbest kenarda olmayan aylak noktalar silinir)."""
         if self.mode == "object" or self.drag or self.grab:
             return
         verts = set(self.selected_verts()) or set(range(len(self.cage.V)))
@@ -7910,8 +7974,7 @@ class SubDSession:
             verts |= {M[v] for v in list(verts) if M.get(v) is not None}
         self.drop_tool()
         self.push()
-        op = self.new_op("reduce", {"Degrees": _last_reduce["Degrees"], "Delete points": _last_reduce["Delete points"]},
-                         verts=sorted(verts))
+        op = self.new_op("reduce", dict(_last_reduce), verts=sorted(verts))
         self._apply_op(op)
         self.last_op, self.op = op, None
         self.refresh()
@@ -7919,18 +7982,28 @@ class SubDSession:
     def _reduce(self, v, verts):
         v["Degrees"] = min(max(float(v["Degrees"]), 0.0), 90.0)
         _last_reduce.update(v)
-        n = self.cage.reduce_points(verts, v["Degrees"])
-        if n and v["Delete points"]:
-            self.cage.delete(set())                        # bosta kalan noktalar gider (indeksler kayar)
-        self.sel, self.sel_v, self.sel_e = (set(), set(), set()) if n else (self.sel, self.sel_v, self.sel_e)
+        cage, loose = self.cage, set(self.cage.loose_points())
+        n = cage.reduce_points(verts, v["Degrees"]) if v["Straight"] >= 0.5 else 0
+        gone = set(cage.loose_points()) - loose if v["Delete points"] >= 0.5 else set()   # simdi bosa dusenler
+        m = len(loose) if v["Loose"] >= 0.5 else 0
+        if m:
+            gone |= loose
+        if gone:
+            cage.delete_parts(points=gone)                 # indeksler kayar
+        if n or gone:
+            self.sel, self.sel_v, self.sel_e = set(), set(), set()
         self.info = T("Reduce points: %d removed") % n
+        if m:
+            self.info += "   " + T("%d loose points removed") % m
+        elif loose:
+            self.info += "   " + T("%d loose points in the cage (Remove loose points)") % len(loose)
         self.dirty = True
 
-    def reduce_option(self, on):
+    def reduce_option(self, name, on):
         op = self.last_op
         if op is None or op["kind"] != "reduce":
             return
-        op["values"]["Delete points"] = 1.0 if on else 0.0
+        op["values"][name] = 1.0 if on else 0.0
         self._reapply(op)
 
     def merge_points(self):
@@ -9245,6 +9318,37 @@ class SubDSession:
             k = int(np.argmin(d))
             out[i] = cand[k] if d[k] <= tol else None
         return out
+
+    def _mirror_extra(self):
+        """Secimin aynadaki, kendisi secili olmayan esleri (o anki modun elemanlari); simetri kapaliysa bos."""
+        if not self.sym or self.mode == "object":
+            return set()
+        if self.mode == "edge":
+            return self._mirror_edges(self.sel_e) - self.sel_e if self.sel_e else set()
+        sel = {i for i in self.sel if i < len(self.cage.F)} if self.mode == "face" else self.sel_v
+        if not sel:
+            return set()
+        M = self.mirror_map()
+        if self.mode == "face":
+            return self.mirror_faces(sel, M) - sel
+        return {M[v] for v in sel if M.get(v) is not None} - sel
+
+    def _mirror_draw(self, fast):
+        """Simetri acikken araclarin etkileyecegi ayna tarafi soluk turuncu. Surukleme sirasinda (fast) esler degismez:
+        secim ve topoloji ayniyken yeniden aranmaz."""
+        V, F = self.cage.V, self.cage.F
+        sel = {"face": self.sel, "edge": self.sel_e, "point": self.sel_v}[self.mode]
+        key = (self.sym, self.mode, len(V), len(F), frozenset(sel))
+        if not fast or key != self._sym_key:
+            self.sym_extra, self._sym_key = self._mirror_extra(), key
+        ex = self.sym_extra
+        faces = [F[i] for i in sorted(ex)] if self.mode == "face" else []
+        _set_index(self.mir_faces, _poly_index(faces))
+        _set_index(self.mir_lines, _poly_index([list(e) for e in ex] if self.mode == "edge"
+                                               else [list(f) + [f[0]] for f in faces]))
+        pts = V[sorted(ex)] if self.mode == "point" and ex else np.zeros((0, 3))
+        _set_coords(self.mirp_coord, pts if len(pts) else np.zeros((1, 3)))
+        self.mirp_set.numPoints = len(pts)
 
     def mirror_faces(self, faces, M):
         lookup = {frozenset(f): i for i, f in enumerate(self.cage.F)}
@@ -10733,7 +10837,7 @@ class SubDSession:
         if not used:
             return
         c, D = self._sel_axis(cb, used)
-        self._axis_apply(op, c if op["kind"] == "twist" else None, D)
+        self._axis_apply(op, c if op["kind"] in ("twist", "bend") else None, D)
 
     def axis_from_normal(self):
         """Axis normal: eksen secili cokgenlerin ortalama normali yonunde (Twist'te nokta secimin merkezinde)."""
@@ -10753,7 +10857,7 @@ class SubDSession:
             return
         used = {x for fi in faces for x in cb.F[fi]}
         c = self.l2w(cb.V[sorted(used)]).mean(0)
-        self._axis_apply(op, c if op["kind"] == "twist" else None, n / ln)
+        self._axis_apply(op, c if op["kind"] in ("twist", "bend") else None, n / ln)
 
     def array(self, mode=0):
         """Polygon > Array: mode 0 = Radial, 1 = Rectangular. Secili cokgenler (yoksa uyari) kopyalanir."""
@@ -11165,6 +11269,27 @@ class SubDSession:
                     Cuts=0.0, Px=float(c[0]), Py=float(c[1]), Pz=float(c[2]),
                     Dx=float(D[0]), Dy=float(D[1]), Dz=float(D[2]))
 
+    def _axis_cuts(self, cuts, faces, moved, P, D, a, span):
+        """Twist / Bend: secili cokgenleri a..a+span arasinda D'ye dik cuts esit aralikli duzlemle boler, secimi
+        tureyen yuzlere tasir; hareket edecek noktalari (yenilerle) dondurur."""
+        cage = self.cage
+        vmap = {}                                      # nokta -> ilk secili yuzler (bolunce yuz numaralari kayar)
+        for fi in faces:
+            for x in cage.F[fi]:
+                vmap.setdefault(x, set()).add(fi)
+        nl = self.w2l_dir(D)
+        base = float(nl.dot(self.w2l(P)))
+        for i in range(1, cuts + 1):
+            new = set(cage.plane_cut(nl, base + a + span * i / (cuts + 1), moved))
+            moved |= new
+            for m, ends in cage.born.items():          # yeni nokta, bolunen kenarin iki ucunun ortak yuzlerindedir
+                vmap[m] = set.intersection(*(vmap.get(x, set()) for x in ends))
+        sel = set()                                    # secim: secili yuzlerden tureyen yuzler (komsular degil)
+        if self.mode == "face":
+            sel = {fi for fi, f in enumerate(cage.F) if set.intersection(*(vmap.get(x, set()) for x in f))}
+        self.sel, self.sel_v, self.sel_e = sel, set(), set()
+        return moved
+
     def _twist(self, v, faces):
         """Kafesi 'before' durumundan burar; hata iletisi ya da None dondurur."""
         cage = self.cage
@@ -11187,24 +11312,7 @@ class SubDSession:
         cuts = min(max(int(round(v["Cuts"])), 0), self.TWIST_MAX_CUTS)
         v["Cuts"] = float(cuts)
         if cuts:                                           # eksene dik duzlemlerle bol; yeni noktalar da burulur
-            vmap = {}                                      # nokta -> ilk secili yuzler (bolunce yuz numaralari kayar)
-            for fi in faces:
-                for x in cage.F[fi]:
-                    vmap.setdefault(x, set()).add(fi)
-            nl = self.w2l_dir(D)
-            base = float(nl.dot(self.w2l(P)))
-            added = set()
-            for i in range(1, cuts + 1):
-                new = set(cage.plane_cut(nl, base + a + span * i / (cuts + 1), moved))
-                added |= new
-                moved |= new
-            sel = set()                                    # secim: secili yuzlerden tureyen yuzler (komsular degil)
-            if self.mode == "face":
-                for fi, f in enumerate(cage.F):
-                    old = [x for x in f if x not in added]
-                    if old and set.intersection(*(vmap.get(x, set()) for x in old)):
-                        sel.add(fi)
-            self.sel, self.sel_v, self.sel_e = sel, set(), set()
+            moved = self._axis_cuts(cuts, faces, moved, P, D, a, span)
         idx = sorted(moved)
         W = self.l2w(cage.V[idx])
         t = ((W - P) @ D - a) / span
@@ -11241,10 +11349,10 @@ class SubDSession:
 
     def twist_set(self, name, value):
         """Panelden bir Twist degeri: Start / End elle verilince Auto range kapanir."""
-        if self.grab and self.grab.get("kind") == "twist":
+        if self.grab and self.grab.get("kind") in ("twist", "bend"):
             self.end_grab(True)
         op = self.last_op
-        if op is not None and op["kind"] == "twist" and name in ("Start", "End"):
+        if op is not None and op["kind"] in ("twist", "bend") and name in ("Start", "End"):
             op["values"]["Auto"] = 0.0
         self.redo_last(name, value)
 
@@ -11262,6 +11370,128 @@ class SubDSession:
         checks.append(("Local axes", self.axis_local, self.set_axis_local))
         side = self._axis_side()
         return T("Twist"), fields, self.drag is None, checks, None, [("Draw axis", self.array_pick)], side
+
+    # --- Bend (LightWave Bend): secili cokgenler bir eksen boyunca bukulur ---
+    # Rotate + Shear gibi: bir uc sabit, oteki uc doner ve arasi egrilir (bend_points). Eksen parcanin uzunluk yonudur
+    # (Twist gibi Axis auto / X / Y / Z / Draw axis); boyu degismeyen cizgi eksen noktasindan gecer. Fare suruklenen
+    # yone buker, uzaklik = aci (LightWave gibi: eksene karsidan bakinca her yone, yandan bakinca iki yana). Yon,
+    # 90 derecenin katlarina 5 dereceden yakinsa oturur; Ctrl: aci adimli, yon 15 derece adimli. Simetri yok sayilir.
+
+    def bend(self):
+        """Modify > Bend: fareyi bukulecek yone surukle (canli), tikla = onayla, Esc = vazgec; sonra panelden."""
+        if self.mode == "object":
+            self.info = T("Bend: only in edit mode")
+            self.refresh()
+            return
+        if self.drag or self.grab:
+            return
+        faces = self.selected_faces()
+        if not faces:
+            self.info = T("Bend: select polygons")
+            self.refresh()
+            return
+        if self._locked_block(sorted({v for fi in faces for v in self.cage.F[fi]})):
+            return
+        self.drop_tool()
+        self.push()
+        op = self.new_op("bend", dict(self._twist_defaults(faces), Direction=0.0), faces=faces)
+        self._apply_op(op)
+        self.grab = dict(kind="bend", lazy=True, p0=tuple(self.mouse))
+        self.gizmo.place(None)
+        self.info = T("Bend: move the mouse towards the bend (Ctrl: steps), click to accept, Esc to cancel")
+        self.refresh()
+
+    def _bend(self, v, faces):
+        """Kafesi 'before' durumundan buker; hata iletisi ya da None dondurur."""
+        cage = self.cage
+        D = np.array([v["Dx"], v["Dy"], v["Dz"]], float)
+        ln = float(np.linalg.norm(D))
+        if ln < 1e-9:
+            return T("Bend: the axis direction is zero")
+        D /= ln
+        P = np.array([v["Px"], v["Py"], v["Pz"]], float)
+        moved = {x for fi in faces for x in cage.F[fi]}
+        if not moved:
+            return T("Bend: select polygons")
+        s = (self.l2w(cage.V[sorted(moved)]) - P) @ D
+        if v["Auto"] >= 0.5:
+            v["Start"], v["End"] = float(s.min()), float(s.max())
+        a, span = v["Start"], v["End"] - v["Start"]
+        if span < 1e-9:
+            return T("Bend: the selection has no length along the axis (set Start and End)")
+        cuts = min(max(int(round(v["Cuts"])), 0), self.TWIST_MAX_CUTS)
+        v["Cuts"] = float(cuts)
+        if cuts:                                           # eksene dik duzlemlerle bol; yeni noktalar da bukulur
+            moved = self._axis_cuts(cuts, faces, moved, P, D, a, span)
+        idx = sorted(moved)
+        W = self.l2w(cage.V[idx])
+        t = ((W - P) @ D - a) / span
+        mode = int(v["Falloff"])
+        cage.V[idx] = self.w2l(bend_points(W, P, D, bend_side(D, v["Direction"]), a, a + span, v["Angle"], mode,
+                                           v["Reverse"] >= 0.5))
+        self.info = T("Bend %.2f°   direction %.1f°   %s") % (v["Angle"], v["Direction"], T(TWIST_FALLOFFS[mode]))
+        if abs(v["Angle"]) > 1e-9 and not ((t > 1e-6) & (t < 1.0 - 1e-6)).any():
+            self.info += "   " + T("(raise Cuts for a smooth bend)")
+        if self.sym:
+            self.info += "   " + T("(symmetry is ignored)")
+        return None
+
+    def bend_move(self):
+        """Bend surerken fare: suruklemenin eksene dik kismi yonu, uzunlugu aciyi verir."""
+        g, op = self.grab, self.op
+        if g.get("lazy"):                                  # dugmeden basladi: olcu buradan baslar
+            g["p0"], g["lazy"] = tuple(self.mouse), False
+            return
+        if op is None or op["kind"] != "bend":
+            return
+        v = op["values"]
+        D = np.array([v["Dx"], v["Dy"], v["Dz"]], float)
+        D /= max(float(np.linalg.norm(D)), 1e-12)
+        cam = self.view.getCameraOrientation()
+        right, up = (np.array(tuple(cam.multVec(App.Vector(*e))), float) for e in ((1, 0, 0), (0, 1, 0)))
+        m = right * (self.mouse[0] - g["p0"][0]) + up * (self.mouse[1] - g["p0"][1])
+        m = m - D * float(m @ D)
+        px, ctrl = float(np.linalg.norm(m)), _ctrl_held()
+        if px > 3.0:                                       # cok kisa suruklemede yon titremesin
+            deg = math.degrees(math.atan2(float(m @ bend_side(D, 90.0)), float(m @ bend_side(D, 0.0))))
+            near = 90.0 * round(deg / 90.0)
+            deg = _snap(deg, 15.0) if ctrl else near if abs(deg - near) < 5.0 else deg
+            v["Direction"] = float(deg % 360.0)
+        v["Angle"] = float(_snap(px * 0.5 * (_gain() / DRAG_GAIN), self.angle_box.value() if ctrl else 0.0))
+        c, a, b, e = op["before"]
+        self.cage, self.sel, self.sel_v, self.sel_e = c.copy(), set(a), set(b), set(e)
+        self._apply_op(op)
+        self.refresh(fast=True)
+
+    def _bend_panel(self, v):
+        r = lambda name: (lambda val: self.twist_set(name, val))
+        fields = [("Angle", v["Angle"], "°", 2, r("Angle")), ("Direction", v["Direction"], "°", 2, r("Direction")),
+                  ("Start", v["Start"], " mm", 3, r("Start")), ("End", v["End"], " mm", 3, r("End")),
+                  ("Cuts", v["Cuts"], "", 0, r("Cuts"))]
+        fields += [("Axis point " + n, v["P" + n.lower()], " mm", 3, r("P" + n.lower())) for n in "XYZ"]
+        fields += [("Axis direction " + n, v["D" + n.lower()], "", 4, r("D" + n.lower())) for n in "XYZ"]
+        fo = int(v["Falloff"])
+        checks = [(n, fo == i, lambda on, i=i: self.twist_set("Falloff", float(i)))
+                  for i, n in enumerate(TWIST_FALLOFFS[:BENDS])]
+        checks += [("Reverse", v["Reverse"] >= 0.5, lambda on: self.twist_set("Reverse", float(bool(on)))),
+                   ("Auto range", v["Auto"] >= 0.5, lambda on: self.twist_set("Auto", float(bool(on))))]
+        checks.append(("Local axes", self.axis_local, self.set_axis_local))
+        return T("Bend"), fields, self.drag is None, checks, None, [("Draw axis", self.array_pick)], self._axis_side()
+
+    def _bend_handle(self, op):
+        """Bend kadrani: sabit uctan, eksen ile bukulme yonunun duzleminde; sifir cizgisi eski eksen, topuz ucun yonu."""
+        v = op["values"]
+        D = np.array([v["Dx"], v["Dy"], v["Dz"]], float)
+        ln = float(np.linalg.norm(D))
+        if ln < 1e-9:
+            return []
+        D /= ln
+        rev = v["Reverse"] >= 0.5
+        c = np.array([v["Px"], v["Py"], v["Pz"]], float) + D * v["End" if rev else "Start"]
+        r0 = -D if rev else D
+        N = np.cross(r0, bend_side(D, v["Direction"]))     # N etrafinda artan aci: eksenden bukulme yonune
+        return [dict(key="Angle", kind="rot", name="Bend", center=c, D=N, r0=r0,
+                     R=max(abs(v["End"] - v["Start"]) * 0.6, 1.0), val=v["Angle"], base=c, u=r0, scale=1.0)]
 
     # --- Circle (Blender LoopTools Circle): secili nokta / kenar halkasi / cokgen bolgesi daire olur ---
     # Cokgenlerde: bolgenin siniri (tek halka) daireye dizilir, ic noktalar acisi ve yaricapi orantili tasinir.
@@ -11637,7 +11867,7 @@ class SubDSession:
 
     def _axis_op(self):
         """Eksen verilebilen son islem (Array / Twist) ya da None; Twist surerken once onaylanir."""
-        if self.grab and self.grab.get("kind") == "twist":
+        if self.grab and self.grab.get("kind") in ("twist", "bend"):
             self.end_grab(True)
         op = self.last_op
         return op if op is not None and op["kind"] in AXIS_OPS else None
@@ -13934,6 +14164,9 @@ class SubDSession:
         if g.get("kind") == "twist":
             self.twist_move()
             return
+        if g.get("kind") == "bend":
+            self.bend_move()
+            return
         if g.get("lazy"):                                  # düğmeden başladı: ölçü buradan başlar
             g["p0"] = self.ray_plane(self.mouse, g["c"], g["n"])
             g["lazy"] = g["p0"] is None
@@ -13974,7 +14207,7 @@ class SubDSession:
     def _op_handles(self):
         """Gorunecek tutamaclar: [dict(key, base, u, val, scale)] (dunya; u birim). Yoksa []."""
         op = self.hdrag["op"] if self.hdrag is not None else self.last_op
-        if (op is None or op["kind"] not in ("extrude", "bevel", "ebevel", "twist") or self.mode == "object" or self.grab
+        if (op is None or op["kind"] not in ("extrude", "bevel", "ebevel", "twist", "bend") or self.mode == "object" or self.grab
                 or self.drag or op is self._hoff):
             return []
         if self.hdrag is None and op.get("hsel") != self._hsel_key():
@@ -13996,6 +14229,8 @@ class SubDSession:
             return self._ebevel_handle(op)
         if op["kind"] == "twist":
             return self._twist_handle(op)
+        if op["kind"] == "bend":
+            return self._bend_handle(op)
         hb = a.get("hb")
         if hb is None:
             return []
@@ -14033,7 +14268,7 @@ class SubDSession:
                 L += [p.tolist() for p in pts]
                 tip = arc[-1]
                 K.append(tip.tolist())
-                text = "Twist  %.2f\u00b0" % h["val"]
+                text = "%s  %.2f\u00b0" % (h.get("name", "Twist"), h["val"])
                 data, w, hh, _ = self._dim_label(text, "handle", False, False, ks)
                 mid = c + R * 0.55 * (r0 * math.cos(ang / 2) + r1 * math.sin(ang / 2))
                 tr = coin.SoTranslation()
@@ -14151,7 +14386,7 @@ class SubDSession:
         if op is None or self.drag or self.grab:
             return
         name = {"Distance": T("Extrude distance"), "Width": T("Edge bevel width"),
-                "Angle": T("Twist angle")}.get(h["key"], h["key"])
+                "Angle": T("Bend angle") if op["kind"] == "bend" else T("Twist angle")}.get(h["key"], h["key"])
         unit = "°" if h["key"] == "Angle" else "mm"
         val, ok = QtWidgets.QInputDialog.getDouble(Gui.getMainWindow(), name, "%s (%s)" % (name, unit),
                                                    float(h["val"]), 0.0 if h["key"] == "Width" else -1e7, 1e7,
@@ -14179,7 +14414,7 @@ class SubDSession:
             self.bevel_set(st, v["Inset"], v["Shift"])
         elif op["kind"] == "ebevel":
             self.ebevel_set(st, max(val, 0.0))
-        else:                                              # twist: islem oncesinden yeniden burulur
+        else:                                              # twist / bend: islem oncesinden yeniden burulur
             v[key] = val
             c, a, b, e = op["before"]
             self.cage, self.sel, self.sel_v, self.sel_e = c.copy(), set(a), set(b), set(e)
@@ -14189,7 +14424,7 @@ class SubDSession:
     def _handle_build(self, op):
         """Islem oncesine don, islemi ayni topolojiyle yeniden kur (degerler sonra verilir); self.op = op."""
         v = op["values"]
-        if op["kind"] in ("ebevel", "twist"):              # bunlar her degerde islem oncesinden yeniden kurulur
+        if op["kind"] in ("ebevel", "twist", "bend"):              # bunlar her degerde islem oncesinden yeniden kurulur
             st = (dict(kind="ebevel", edges=op["args"]["edges"], before=op["before"], op=op,
                        segs=int(v["Segments"]), w=v["Width"]) if op["kind"] == "ebevel" else {})
             self.op, self.last_op = op, None
@@ -14284,7 +14519,7 @@ class SubDSession:
             ok = True
         if ok:
             self.last_op, self.op = self.op, None
-            if self.last_op is not None and self.last_op["kind"] in ("extrude", "bevel", "ebevel", "twist"):
+            if self.last_op is not None and self.last_op["kind"] in ("extrude", "bevel", "ebevel", "twist", "bend"):
                 self.last_op["hsel"] = self._hsel_key()    # tutamaclar bu secim durdukca gorunur
             self._group_follow(((self.last_op or {}).get("args") or {}).get("grp"))
             self.refresh()
@@ -15665,6 +15900,7 @@ TOOL_TIPS = {
               "(inner points follow). Type the Radius in the panel (Auto radius = average of the current one)",
     "Twist": "Twist the selected polygons around an axis: the angle grows along the axis by the Falloff curve. Move the "
              "mouse for the angle (Ctrl: steps), click to accept, then fine-tune in the panel",
+    "Bend": "Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel",
     "Distance": "Measure the distance between two points: cage points, edge middles / edges, polygon centers, other objects (corners / edges) or the surface. Keep: the measurement stays, follows the points and is deleted with the × next to its text; otherwise it is temporary. Works in Object mode too (temporary)",
     "Clear all": "Delete all distances (undo brings the fixed ones back)",
     "PG List": "List of the parametric groups of the object: click a row to select its points, double click the name to rename, lock / unlock, delete one or several (the points stay, PD dimensions using the group are deleted too)",
@@ -15700,7 +15936,7 @@ TOOL_TIPS = {
     "Drape": "Click an object, then lower the cage onto it with Depth / Step: it stops where it touches "
              "the surface (Gap: clearance kept); points with nothing under them keep going down, like a dropped cloth",
     "Crease": "Make the selected edges sharp, or soft again; exact dimensions need sharp edges",
-    "Reduce points": "Remove in-between points along nearly straight edges (selection or whole cage)",
+    "Reduce points": "Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge",
     "Merge points": "Merge points at the same position (selection or whole cage)",
     "Weld": "Weld the selected points into the last one clicked",
     "Flip": "Flip the normals of the selected polygons (no selection: all)",
@@ -16838,6 +17074,7 @@ class _Overlay(object):
         hb = lambda kinds, fn: (lambda: s.handles_done() if s.handle_kind() in kinds else fn())
         btn("Twist", _key_label("twist"), hb(("twist",), s.twist), toggle=hk("twist"), sel=True,
             mode="edit")                                   # tus atanabilir (set_user_key)
+        btn("Bend", _key_label("bend"), hb(("bend",), s.bend), toggle=hk("bend"), sel=True, mode="edit")
         head("Shape", tab="modify")
         btn("Circle", "", s.circle, sel=True, mode="edit")
         btn("Crease", "C", s.crease_selected, sel=True, mode="edit")
@@ -16973,6 +17210,11 @@ class _Overlay(object):
         self.sel_label = QtWidgets.QLabel()
         self.sel_label.setMinimumWidth(52)
         row.addWidget(self.sel_label)
+        self.sym_label = QtWidgets.QLabel("SYM X")          # simetri acik uyarisi (yalniz acikken gorunur)
+        self.sym_label.setStyleSheet("background:#e0a020; color:#1a1a1a; font-weight:bold; padding:1px 6px;")
+        self.sym_label.setToolTip("%s (Y)" % T("X symmetry: tools also act on the mirrored side"))
+        self.sym_label.hide()
+        row.addWidget(self.sym_label)
         self.modes.show()
 
         self.pd_bar = QtWidgets.QFrame(self.vp)             # PD acikken: olcu turleri (yatay / dikey / hizali / aci)
@@ -17302,7 +17544,14 @@ class _Overlay(object):
             ok = mode is None or (mode == "object") == is_obj
             b.setEnabled(ok and (has or not sel))
         count = nobj if is_obj else {"point": len(s.sel_v), "edge": len(s.sel_e), "face": len(s.sel)}[s.mode]
-        self.sel_label.setText("Sel: %d" % count)
+        extra = 0 if is_obj else len(s.sym_extra)          # simetri: aynada etkilenecek olanlar ayrica yazilir
+        text = "Sel: %d + %d" % (count, extra) if extra else "Sel: %d" % count
+        sym = bool(s.sym) and not is_obj
+        if self.sel_label.text() != text or self.sym_label.isHidden() == sym:
+            self.sel_label.setText(text)
+            self.sym_label.setVisible(sym)
+            self.modes.layout().activate()
+            self.modes.adjustSize()
         self.step_label.setText(T("Step: %g mm / %g°") % (s.step_box.value(), s.angle_box.value()))
         info_changed = self.info_label.text() != s.info
         self.info_label.setText(s.info)

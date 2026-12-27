@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- **New: Bend** (Modify > Transform > Bend; LightWave Bend). Bends the selected polygons along their length: one end stays,
+  the other turns and the part between curves without changing its length on the axis. Look along the part and move the
+  mouse towards the bend (distance = angle, Ctrl: steps), click to accept, Esc to cancel. The panel has Angle, Direction,
+  Start / End (Auto range), Cuts, Linear / Smooth / Ease in / Ease out, Reverse and the same axis buttons as Twist; a dial
+  in the view changes the angle afterwards. No default shortcut; `subd_modeler.set_user_key("bend", "Shift+B")` assigns one.
+- **New: Reduce points > Remove loose points.** Deletes the stray points of the whole cage that belong to no polygon and no
+  free edge. **Reduce straight edges** can be switched off to do only this clean-up. When loose points exist, the message
+  line says how many.
+- **Fixed: Extrude, Bevel and Inset of several touching polygons left stray points** behind at the old place of the region's
+  inner points. The inner points now move with the region instead of being copied.
+- **Fixed: Reduce points left the points it removed floating in the cage** even with Delete points on, and so did Rail
+  bridge (when a guide ring was removed, or with one end and inner points). Points placed on purpose are kept.
+- **Fixed: Twist with Cuts** left the middle bands out of the selection; all the new polygons now stay selected.
+- **Symmetry is now visible.** While Symmetry (Y) is on, a yellow **SYM X** badge shows in the top bar, the mirrored
+  polygons / edges / points that symmetric tools will also change (e.g. Delete) are drawn in pale orange, and the
+  counter shows them separately, such as "Sel: 5 + 5". Before, Delete could remove the other half without any warning.
+
 ## 0.10.0 (2026-12-25)
 
 - **New: Surface** (Create > File > Surface). Adds the smooth surface of the cage to the document as a parametric Part
