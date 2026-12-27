@@ -9260,7 +9260,7 @@ class SubDSession:
             return set()
         if self.mode == "edge":
             return self._mirror_edges(self.sel_e) - self.sel_e if self.sel_e else set()
-        sel = self.sel if self.mode == "face" else self.sel_v
+        sel = {i for i in self.sel if i < len(self.cage.F)} if self.mode == "face" else self.sel_v
         if not sel:
             return set()
         M = self.mirror_map()
