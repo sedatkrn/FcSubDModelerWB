@@ -584,7 +584,7 @@ TR = {
     'Stretch the selection along an axis or size it uniformly': 'Seçimi bir eksende uzat ya da orantılı boyutlandır',
     'Stays on: drag on the cage to pull it softly inside the radius; a selection limits it': 'Açık kalır: yarıçap içinde yumuşakça çekmek için kafesi sürükle; seçim etkiyi sınırlar',
     'Make the selected edges sharp, or soft again; exact dimensions need sharp edges': 'Seçili kenarları keskinleştir ya da yeniden yumuşat; tam ölçü için keskin kenar gerekir',
-    'Remove in-between points along nearly straight edges (selection or whole cage)': 'Neredeyse düz kenarlardaki ara noktaları çıkar (seçim ya da bütün kafes)',
+    'Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge': 'Neredeyse düz kenarlardaki ara noktaları çıkar (seçim ya da bütün kafes). Panelindeki Aylak noktaları kaldır, hiçbir çokgene ya da serbest kenara bağlı olmayan noktaları siler',
     'Merge points at the same position (selection or whole cage)': 'Aynı konumdaki noktaları birleştir (seçim ya da bütün kafes)',
     'Weld the selected points into the last one clicked': 'Seçili noktaları son tıklanan noktada birleştir',
     'Flip the normals of the selected polygons (no selection: all)': 'Seçili çokgenlerin normallerini çevir (seçim yoksa hepsi)',
@@ -773,6 +773,10 @@ TR = {
     'Bend %.2f°   direction %.1f°   %s': 'Bükme %.2f°   yön %.1f°   %s',
     '(raise Cuts for a smooth bend)': "(yumuşak bükme için Kesim'i artır)",
     'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Seçili çokgenleri uzunluğu boyunca büker: bir uç sabit kalır, öteki uç döner, arası eğrilir. Parçaya uzunluğu yönünden bak ve fareyi bükülecek yöne oynat (uzaklık = açı, Ctrl: adım), tıklayınca onaylanır, sonra panelden ince ayar yap',
+    'Reduce straight edges': 'Düz kenarları azalt',
+    'Remove loose points': 'Aylak noktaları kaldır',
+    '%d loose points removed': '%d aylak nokta kaldırıldı',
+    '%d loose points in the cage (Remove loose points)': 'kafeste %d aylak nokta var (Aylak noktaları kaldır)',
 }
 
 JA = {
@@ -1292,7 +1296,7 @@ JA = {
     'Stretch the selection along an axis or size it uniformly': '選択を軸に沿ってストレッチ、または均等にサイズ変更',
     'Stays on: drag on the cage to pull it softly inside the radius; a selection limits it': '開いたまま：ケージ上をドラッグすると半径内を柔らかく引っ張る。選択があるとそれに限定',
     'Make the selected edges sharp, or soft again; exact dimensions need sharp edges': '選択した辺を鋭くする、または再び柔らかくする。正確な寸法には鋭い辺が必要です',
-    'Remove in-between points along nearly straight edges (selection or whole cage)': 'ほぼ直線な辺に沿った中間点を削除（選択または全体のケージ）',
+    'Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge': 'ほぼ直線な辺に沿った中間点を削除（選択または全体のケージ）。パネルの「孤立点を削除」は、どのポリゴンにも自由な辺にも属さない点を削除します',
     'Merge points at the same position (selection or whole cage)': '同じ位置にある点を統合（選択または全体のケージ）',
     'Weld the selected points into the last one clicked': '選択した点を最後にクリックした点に溶接',
     'Flip the normals of the selected polygons (no selection: all)': '選択したポリゴンの法線を反転（選択なし：すべて）',
@@ -1481,6 +1485,10 @@ JA = {
     'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   方向 %.1f°   %s',
     '(raise Cuts for a smooth bend)': '（滑らかに曲げるには Cuts を増やす）',
     'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': '選択したポリゴンを長さ方向に沿って曲げます：片端は固定、反対側の端が回転し、その間が曲がります。長さ方向から見て、曲げたい方向へマウスを動かし（距離＝角度、Ctrl：刻み）、クリックで確定、その後パネルで微調整します',
+    'Reduce straight edges': '直線上の点を削減',
+    'Remove loose points': '孤立点を削除',
+    '%d loose points removed': '孤立点を %d 個削除しました',
+    '%d loose points in the cage (Remove loose points)': 'ケージに孤立点が %d 個あります（孤立点を削除）',
 }
 
 ES = {
@@ -2175,7 +2183,7 @@ ES = {
     'Stretch the selection along an axis or size it uniformly': 'Estira la selección a lo largo de un eje o escálala de forma uniforme',
     'Stays on: drag on the cage to pull it softly inside the radius; a selection limits it': 'Se mantiene activo: arrastra sobre la jaula para tirar suavemente dentro del radio; una selección lo limita',
     'Make the selected edges sharp, or soft again; exact dimensions need sharp edges': 'Hace afiladas las aristas seleccionadas, o las suaviza de nuevo; las cotas exactas necesitan aristas afiladas',
-    'Remove in-between points along nearly straight edges (selection or whole cage)': 'Elimina los puntos intermedios a lo largo de aristas casi rectas (selección o jaula completa)',
+    'Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge': 'Elimina los puntos intermedios a lo largo de aristas casi rectas (selección o jaula completa). Eliminar puntos sueltos, en su panel, borra los puntos que no pertenecen a ningún polígono ni arista libre',
     'Merge points at the same position (selection or whole cage)': 'Fusiona puntos en la misma posición (selección o jaula completa)',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Se mantiene activo: dibuja una línea, el modelo (sin selección) o los polígonos seleccionados (con selección) se reflejan en el plano que pasa por ella; sin selección se reemplaza el lado lejano (origen: el lado de la selección, si no, la izquierda de una línea descendente; Flip side en el panel)',
     'Bend': 'Bend',
@@ -2189,6 +2197,10 @@ ES = {
     'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   dirección %.1f°   %s',
     '(raise Cuts for a smooth bend)': '(aumenta Cuts para un doblado suave)',
     'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Dobla los polígonos seleccionados a lo largo de su longitud: un extremo queda fijo, el otro gira y la parte intermedia se curva. Mira la pieza a lo largo y mueve el ratón hacia donde quieras doblar (distancia = ángulo, Ctrl: pasos), clic para aceptar y ajusta después en el panel',
+    'Reduce straight edges': 'Reducir aristas rectas',
+    'Remove loose points': 'Eliminar puntos sueltos',
+    '%d loose points removed': '%d puntos sueltos eliminados',
+    '%d loose points in the cage (Remove loose points)': '%d puntos sueltos en la jaula (Eliminar puntos sueltos)',
 }
 
 RU = {
@@ -2883,7 +2895,7 @@ RU = {
     'Stretch the selection along an axis or size it uniformly': 'Растянуть выделение вдоль оси или масштабировать равномерно',
     'Stays on: drag on the cage to pull it softly inside the radius; a selection limits it': 'Остаётся включённым: перетаскивайте по каркасу, чтобы мягко притянуть его в пределах радиуса; выделение ограничивает действие',
     'Make the selected edges sharp, or soft again; exact dimensions need sharp edges': 'Сделать выбранные рёбра резкими или снова мягкими; точные размеры требуют резких рёбер',
-    'Remove in-between points along nearly straight edges (selection or whole cage)': 'Удалить промежуточные точки вдоль почти прямых рёбер (выделение или весь каркас)',
+    'Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge': 'Удалить промежуточные точки вдоль почти прямых рёбер (выделение или весь каркас). Удалить свободные точки в панели удаляет точки, не принадлежащие ни полигону, ни свободному ребру',
     'Merge points at the same position (selection or whole cage)': 'Объединить точки в одном и том же месте (выделение или весь каркас)',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Остаётся включённым: нарисуйте линию — модель (без выделения) или выбранные полигоны (с выделением) отражаются относительно проходящей через неё плоскости; без выделения дальняя сторона заменяется (источник — сторона выделения, иначе левая часть нисходящей линии; Flip side на панели)',
     'Bend': 'Bend',
@@ -2897,6 +2909,10 @@ RU = {
     'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   направление %.1f°   %s',
     '(raise Cuts for a smooth bend)': '(увеличьте Cuts для плавного изгиба)',
     'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Изгибает выбранные полигоны вдоль их длины: один конец неподвижен, другой поворачивается, а часть между ними искривляется. Посмотрите вдоль детали и двигайте мышь в сторону изгиба (расстояние = угол, Ctrl: шаги), клик — принять, затем уточните в панели',
+    'Reduce straight edges': 'Упростить прямые рёбра',
+    'Remove loose points': 'Удалить свободные точки',
+    '%d loose points removed': 'удалено свободных точек: %d',
+    '%d loose points in the cage (Remove loose points)': 'свободных точек в каркасе: %d (Удалить свободные точки)',
 }
 
 DE = {
@@ -3591,7 +3607,7 @@ DE = {
     'Stretch the selection along an axis or size it uniformly': 'Die Auswahl entlang einer Achse strecken oder gleichmäßig skalieren',
     'Stays on: drag on the cage to pull it softly inside the radius; a selection limits it': 'Bleibt aktiv: am Käfig ziehen, um ihn innerhalb des Radius sanft zu verformen; eine Auswahl begrenzt die Wirkung',
     'Make the selected edges sharp, or soft again; exact dimensions need sharp edges': 'Die ausgewählten Kanten scharf machen oder wieder weich; exakte Maße benötigen scharfe Kanten',
-    'Remove in-between points along nearly straight edges (selection or whole cage)': 'Zwischenpunkte entlang fast gerader Kanten entfernen (Auswahl oder ganzer Käfig)',
+    'Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge': 'Zwischenpunkte entlang fast gerader Kanten entfernen (Auswahl oder ganzer Käfig). Lose Punkte entfernen im Panel löscht Punkte, die zu keinem Polygon und keiner freien Kante gehören',
     'Merge points at the same position (selection or whole cage)': 'Punkte an derselben Position zusammenführen (Auswahl oder ganzer Käfig)',
     "Stays on: draw a line, the model (no selection) or the selected polygons (selection) are mirrored across the plane through it; with no selection the far side is replaced (source: the selection's side, else left of a downward line; Flip side in the panel)": 'Bleibt aktiv: eine Linie zeichnen — das Modell (ohne Auswahl) oder die ausgewählten Polygone (mit Auswahl) werden an der dadurch verlaufenden Ebene gespiegelt; ohne Auswahl wird die entfernte Seite ersetzt (Quelle: die Seite der Auswahl, sonst links von einer abwärts gezeichneten Linie; Flip side im Panel)',
     'Bend': 'Bend',
@@ -3605,6 +3621,10 @@ DE = {
     'Bend %.2f°   direction %.1f°   %s': 'Bend %.2f°   Richtung %.1f°   %s',
     '(raise Cuts for a smooth bend)': '(Cuts erhöhen für eine glatte Biegung)',
     'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Biegt die ausgewählten Polygone entlang ihrer Länge: ein Ende bleibt fest, das andere dreht sich, der Teil dazwischen krümmt sich. Entlang des Teils blicken und die Maus in Biegerichtung bewegen (Abstand = Winkel, Strg: Schritte), Klick zum Bestätigen, danach im Panel feinjustieren',
+    'Reduce straight edges': 'Gerade Kanten reduzieren',
+    'Remove loose points': 'Lose Punkte entfernen',
+    '%d loose points removed': '%d lose Punkte entfernt',
+    '%d loose points in the cage (Remove loose points)': '%d lose Punkte im Käfig (Lose Punkte entfernen)',
 }
 
 SR = {
@@ -4124,7 +4144,7 @@ SR = {
     'Stretch the selection along an axis or size it uniformly': 'Rasteže izbor duž ose ili ga ravnomerno menja po veličini',
     'Stays on: drag on the cage to pull it softly inside the radius; a selection limits it': 'Ostaje aktivno: prevucite po kavezu da ga blago povučete unutar poluprečnika; izbor to ograničava',
     'Make the selected edges sharp, or soft again; exact dimensions need sharp edges': 'Čini izabrane ivice oštrim, ili ih ponovo čini mekim; tačne dimenzije zahtevaju oštre ivice',
-    'Remove in-between points along nearly straight edges (selection or whole cage)': 'Uklanja međutačke duž skoro pravih ivica (izbor ili ceo kavez)',
+    'Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge': 'Uklanja međutačke duž skoro pravih ivica (izbor ili ceo kavez). Ukloni slobodne tačke u panelu briše tačke koje ne pripadaju nijednom poligonu ni slobodnoj ivici',
     'Merge points at the same position (selection or whole cage)': 'Spaja tačke na istom položaju (izbor ili ceo kavez)',
     'Weld the selected points into the last one clicked': 'Zavaruje izabrane tačke u poslednju kliknutu',
     'Flip the normals of the selected polygons (no selection: all)': 'Obrće normale izabranih poligona (bez izbora: svih)',
@@ -4315,6 +4335,10 @@ SR = {
     'Bend %.2f°   direction %.1f°   %s': 'Savijanje %.2f°   smer %.1f°   %s',
     '(raise Cuts for a smooth bend)': '(povećajte Cuts za glatko savijanje)',
     'Bend the selected polygons along their length: one end stays, the other turns and the part between curves. Look along the part and move the mouse towards the bend (distance = angle, Ctrl: steps), click to accept, then fine-tune in the panel': 'Savija izabrane poligone duž njihove dužine: jedan kraj ostaje, drugi se okreće, a deo između se krivi. Gledajte duž dela i pomerite miš u smeru savijanja (rastojanje = ugao, Ctrl: koraci), klik za prihvatanje, zatim fino podesite u panelu',
+    'Reduce straight edges': 'Smanji prave ivice',
+    'Remove loose points': 'Ukloni slobodne tačke',
+    '%d loose points removed': 'uklonjeno slobodnih tačaka: %d',
+    '%d loose points in the cage (Remove loose points)': 'slobodnih tačaka u kavezu: %d (Ukloni slobodne tačke)',
 }
 
 TABLES = {"tr": TR, "ja": JA, "es": ES, "ru": RU, "de": DE, "sr": SR}

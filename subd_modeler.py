@@ -405,6 +405,14 @@ class Cage:
         used = {v for f in self.F for v in f} | {v for e in self.W for v in e}
         return [v for v in range(len(self.V)) if v not in used]
 
+    def drop_orphans(self, loose0=()):
+        """Aylak noktalari (loose_points) siler; loose0: islemden once de aylak olan, kalmasi gerekenler (islem
+        numaralari kaydirmamis olmali). Silinen nokta sayisini dondurur."""
+        d = set(self.loose_points()) - set(loose0)
+        if d:
+            self.delete_parts(points=d)
+        return len(d)
+
     def delete_parts(self, edges=(), points=(), faces=()):
         """Kenar / nokta silme (Blender Delete Edges / Vertices gibi): verilen kenarlar (serbest olanlar kalkar,
         yuz kenariysa o kenari kullanan yuzler de silinir), noktalar (onlari kullanan yuzler, serbest kenarlar
@@ -443,7 +451,9 @@ class Cage:
 
     def extrude(self, sel, segs=1, layers=None):
         """Secili yuzleri bolge olarak extrude eder (yan duvarlar segs dilim), tasinacak en ust noktalari
-        dondurur (sirali noktalar sirasiyla). layers verilirse {taban noktasi: [taban, kat 1..segs]} doldurulur."""
+        dondurur (sirali noktalar sirasiyla). layers verilirse {taban noktasi: [taban, kat 1..segs]} doldurulur.
+        Bolgenin ic noktalari (sinirda olmayan) kopyalanmaz, kendileri tasinir (butun katlari kendisi): yoksa
+        tabanda hicbir cokgene bagli olmayan aylak noktalar kalirdi."""
         count = {}
         for fi in sel:
             f = self.F[fi]
@@ -451,7 +461,10 @@ class Cage:
                 e = _edge(f[i], f[(i + 1) % len(f)])
                 count[e] = count.get(e, 0) + 1
         verts = sorted({v for fi in sel for v in self.F[fi]})
-        L = self._layers(verts, segs)
+        rim = {v for e, n in count.items() if n == 1 for v in e} | {v for e in self.W for v in e}
+        rim |= {v for fi, f in enumerate(self.F) if fi not in sel for v in f}
+        L = self._layers([v for v in verts if v in rim], segs)
+        L.update({v: [v] * (segs + 1) for v in verts if v not in rim})
         top = {v: L[v][-1] for v in verts}
         sides = []
         for fi in sel:
@@ -464,7 +477,7 @@ class Cage:
                 if e in self.C:                    # keskinlik yeni (tasinan) kenara gecer;
                     s = self.C[e]                  # sinirdakiler alt kenarda da kalir
                     self.C[_edge(top[a], top[b])] = s
-                    if count[e] > 1:
+                    if count[e] > 1 and _edge(top[a], top[b]) != e:
                         del self.C[e]
             self.F[fi] = [top[v] for v in f]
         self.F += sides
@@ -2354,6 +2367,7 @@ def rail_remove(cage, r, i):
     if not 0 < i < len(full) - 1:
         return False
     X, Y, Z = full[i - 1], full[i], full[i + 1]
+    loose0 = cage.loose_points()
     before, after = _rail_cols(cage, X, Y), _rail_cols(cage, Y, Z)
     if len(before) != len(after) or not before:
         return False
@@ -2367,7 +2381,7 @@ def rail_remove(cage, r, i):
     drop = set(before)
     cage.F = [f for fi, f in enumerate(cage.F) if fi not in drop]
     del r["rings"][i - 1], r["pts"][i - 1], r["sc"][i - 1]
-    cage.delete(set())                                     # bosta kalan halka noktalari (indeksler kayar)
+    cage.drop_orphans(loose0)                              # bosta kalan halka noktalari (indeksler kayar)
     return True
 
 
@@ -2444,13 +2458,14 @@ def rail_bridge1(cage, region, A, k, length=None):
     layers = {}
     verts = sorted({x for fi in region for x in cage.F[fi]})
     capq = (cage.V[verts] - cA) @ np.array([u, v, t]).T
+    loose0 = cage.loose_points()
     cage.extrude(set(region), k + 1, layers)
     r = dict(a=list(A), b=None, rings=[[layers[x][j] for x in A] for j in range(1, k + 2)],
              pts=[[float(c) for c in cA + t * length * j / (k + 1)] for j in range(1, k + 2)],
              sc=[1.0] * (k + 1), ta=[float(c) for c in t], tb=None, closed=True,
              cap=[layers[x][-1] for x in verts], capq=capq.tolist())
     cage.rails.append(r)
-    cage.delete(set())                                     # ic noktalarin ara katlari bosta kalir
+    cage.drop_orphans(loose0)                              # ic noktalarin ara katlari bosta kalir
     r = cage.rails[-1]
     rail_place(cage, r)
     return r
@@ -4735,7 +4750,7 @@ def _dim_point(a, V, to_world):
 _last_shell = {"Thickness": 2.0, "Detail filter": 6.0, "Mode": 0.0, "Fill": 1.0, "Sharp": 1.0, "Flat rim": 1.0}   # Shell paneli
 _knife_opts = {"split": False, "objects": False}   # Knife (line) secenekleri (ikisi kapali: yalniz keser)
 _mline_opts = {"flip": False}                       # Mirror (line): kaynak yan ters
-_last_reduce = {"Degrees": 5.0, "Delete points": 1.0}   # Reduce points paneli
+_last_reduce = {"Degrees": 5.0, "Straight": 1.0, "Delete points": 1.0, "Loose": 0.0}   # Reduce points paneli
 _last_merge = {"Fixed": 0.0, "Distance": 1.0}   # Merge points paneli
 MERGE_AUTO = 1e-3       # Merge points, Automatic: bu kadar mm yakin noktalar "ayni yerde" sayilir
 _last_cyl = {"Diameter": 100.0, "Height": 100.0, "Segments": 16.0, "Height Segments": 1.0}   # Cylinder paneli
@@ -7821,7 +7836,9 @@ class SubDSession:
                 return T("Shell"), [mm("Thickness"), mm("Detail filter")], self.drag is None, checks
             if k == "reduce":
                 return T("Reduce points"), [("Degrees", v["Degrees"], "°", 2, r("Degrees"))], self.drag is None, \
-                    [("Delete points", bool(v["Delete points"]), self.reduce_option)]
+                    [("Reduce straight edges", v["Straight"] >= 0.5, lambda on: self.reduce_option("Straight", on)),
+                     ("Delete points", v["Delete points"] >= 0.5, lambda on: self.reduce_option("Delete points", on)),
+                     ("Remove loose points", v["Loose"] >= 0.5, lambda on: self.reduce_option("Loose", on))]
             if k == "merge":
                 return T("Merge points"), [mm("Distance")] if v["Fixed"] else [], self.drag is None, \
                     [("Fixed distance", bool(v["Fixed"]), self.merge_option)]
@@ -7946,7 +7963,9 @@ class SubDSession:
     def reduce_points(self):
         """Modify > Reduce points (LightWave): secili noktalar / kenarlar / cokgenler (secim yoksa butun kafes)
         uzerinde, kenar boyunca neredeyse duz giden ara noktalari cikarir. Panel: Degrees (sapma siniri),
-        Delete points (bosta kalan noktalar silinsin; kapaliysa kafeste tek nokta olarak kalir)."""
+        Reduce straight edges (bu azaltma; kapatilirsa yalniz asagidaki temizlik yapilir), Delete points (cikarilan
+        noktalar silinsin; kapaliysa kafeste tek nokta olarak kalir), Remove loose points (secime bakmadan, islemden
+        once de hicbir cokgende ya da serbest kenarda olmayan aylak noktalar silinir)."""
         if self.mode == "object" or self.drag or self.grab:
             return
         verts = set(self.selected_verts()) or set(range(len(self.cage.V)))
@@ -7955,8 +7974,7 @@ class SubDSession:
             verts |= {M[v] for v in list(verts) if M.get(v) is not None}
         self.drop_tool()
         self.push()
-        op = self.new_op("reduce", {"Degrees": _last_reduce["Degrees"], "Delete points": _last_reduce["Delete points"]},
-                         verts=sorted(verts))
+        op = self.new_op("reduce", dict(_last_reduce), verts=sorted(verts))
         self._apply_op(op)
         self.last_op, self.op = op, None
         self.refresh()
@@ -7964,18 +7982,28 @@ class SubDSession:
     def _reduce(self, v, verts):
         v["Degrees"] = min(max(float(v["Degrees"]), 0.0), 90.0)
         _last_reduce.update(v)
-        n = self.cage.reduce_points(verts, v["Degrees"])
-        if n and v["Delete points"]:
-            self.cage.delete(set())                        # bosta kalan noktalar gider (indeksler kayar)
-        self.sel, self.sel_v, self.sel_e = (set(), set(), set()) if n else (self.sel, self.sel_v, self.sel_e)
+        cage, loose = self.cage, set(self.cage.loose_points())
+        n = cage.reduce_points(verts, v["Degrees"]) if v["Straight"] >= 0.5 else 0
+        gone = set(cage.loose_points()) - loose if v["Delete points"] >= 0.5 else set()   # simdi bosa dusenler
+        m = len(loose) if v["Loose"] >= 0.5 else 0
+        if m:
+            gone |= loose
+        if gone:
+            cage.delete_parts(points=gone)                 # indeksler kayar
+        if n or gone:
+            self.sel, self.sel_v, self.sel_e = set(), set(), set()
         self.info = T("Reduce points: %d removed") % n
+        if m:
+            self.info += "   " + T("%d loose points removed") % m
+        elif loose:
+            self.info += "   " + T("%d loose points in the cage (Remove loose points)") % len(loose)
         self.dirty = True
 
-    def reduce_option(self, on):
+    def reduce_option(self, name, on):
         op = self.last_op
         if op is None or op["kind"] != "reduce":
             return
-        op["values"]["Delete points"] = 1.0 if on else 0.0
+        op["values"][name] = 1.0 if on else 0.0
         self._reapply(op)
 
     def merge_points(self):
@@ -15908,7 +15936,7 @@ TOOL_TIPS = {
     "Drape": "Click an object, then lower the cage onto it with Depth / Step: it stops where it touches "
              "the surface (Gap: clearance kept); points with nothing under them keep going down, like a dropped cloth",
     "Crease": "Make the selected edges sharp, or soft again; exact dimensions need sharp edges",
-    "Reduce points": "Remove in-between points along nearly straight edges (selection or whole cage)",
+    "Reduce points": "Remove in-between points along nearly straight edges (selection or whole cage). Remove loose points in its panel deletes points that belong to no polygon or free edge",
     "Merge points": "Merge points at the same position (selection or whole cage)",
     "Weld": "Weld the selected points into the last one clicked",
     "Flip": "Flip the normals of the selected polygons (no selection: all)",
